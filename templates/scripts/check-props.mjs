@@ -12,6 +12,7 @@ const veg = read("build.ts").match(/const VEG[^=]*= \{([\s\S]*?)\};/)[1];
 const drawn = new Set([...veg.matchAll(/(?:"([^"]+)"|(\w+)): "/g)].map((m) => m[1] ?? m[2]));
 const needed = names.filter((n) => !drawn.has(n) && !n.startsWith("banner"));
 const dir = path.resolve(here, "../../public/bridge/kenney");
-const missing = needed.filter((n) => !fs.existsSync(path.join(dir, `${n}.glb`)));
-console.log(`${needed.length - missing.length} of ${needed.length} props found in ${dir}`);
-if (missing.length) { console.log("missing:\n  " + missing.map((n) => n + ".glb").join("\n  ")); process.exit(1); }
+const files = [...needed.map((n) => `${n}.glb`), "Textures/colormap.png"]; // the Fantasy Town models share this texture
+const missing = files.filter((f) => !fs.existsSync(path.join(dir, f)));
+console.log(`${files.length - missing.length} of ${files.length} prop files found in ${dir}`);
+if (missing.length) { console.log("missing:\n  " + missing.join("\n  ")); process.exit(1); }

@@ -36,7 +36,7 @@ npm run stills -- out/x_ 100,1100 0.5                    # test frames: out/x_10
 npm run render -- src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --scale 1.3333
 ```
 - `src/Root.tsx` lists the compositions. The bridge short is loaded straight from `templates/bridge/`. For a new short, copy that folder to `src/videos/<name>/` and register it next to it.
-- **Props:** the world uses 13 models from Kenney's CC0 [Nature Kit](https://kenney.nl/assets/nature-kit) and [Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit). They go in `public/bridge/kenney/`. A missing model is left out of the picture without an error.
+- **Props:** the world uses 13 models from Kenney's CC0 [Nature Kit](https://kenney.nl/assets/nature-kit) and [Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit). They are included in `public/bridge/kenney/`. If you remove one, it is left out of the picture without an error. Renders also log 404 lines for trees, bushes, hedges and banners. Those are harmless, because the code draws them itself.
 - **Voice:** `mix.py` needs `voice/voice.wav` (48 kHz) and `voice/words.json` in a folder next to `audio/`. No voice recording is included.
 - **Browser:** Remotion downloads its own on first use. Set `REMOTION_BROWSER` to use an installed one, and `REMOTION_GL` to change the WebGL backend (`angle` uses the GPU, `swangle` is software rendering and the default on Linux).
 
