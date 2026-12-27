@@ -1,6 +1,6 @@
 """Voices for the Napoleon short: one take per script line, joined with set pauses, then aligned to word times.
 Usage: python make_voice.py [--takes]   (needs ffmpeg; pip install kokoro-onnx pocketsphinx soundfile scipy)
-The narrator is lines/NN.mp3, the vidIQ stock voice "Adam" (14 credits for all of it). Bonaparte is lines/NN.wav.
+The narrator is lines/NN.mp3, the vidIQ stock voice "Adam" (14 credits for all of it). Bonaparte and the guard are lines/NN.wav.
 --takes records every line without an mp3 with the free Kokoro voices (KOKORO = folder with kokoro-v1.0.onnx and voices-v1.0.bin).
 To swap a voice, put your own take at lines/NN.wav or lines/NN.mp3 and run it again without --takes.
 Writes voice.wav (48 kHz mono) and voice.json ({length, lines: [{s, e, text, who}], words: [{w, s, e, line}]}, seconds)."""
@@ -10,15 +10,15 @@ from scipy.signal import resample_poly
 from pocketsphinx import Decoder
 
 HERE, SR = pathlib.Path(__file__).parent, 48000
-LINES = re.findall(r"^\d+\. ([NB]): (.+)$", (HERE.parent / "SCRIPT.md").read_text(), re.M)
-VOICE = {"N": ("am_michael", 1.22), "B": ("im_nicola", 1.0)}
-SLOW = {4: .92, 13: .85, 19: .75, 21: .9}
-# seconds of silence after a line: room for the horn, the stare and the splash
-GAP = {1: .3, 2: .3, 3: .55, 4: .35, 5: .4, 7: .3, 9: 1.25, 11: .45, 13: .5, 14: 1.9, 15: .35, 17: .4, 18: 1.1, 19: .55, 21: .8, 22: 1.35, 23: .2}
+LINES = re.findall(r"^\d+\. ([NBG]): (.+)$", (HERE.parent / "SCRIPT.md").read_text(), re.M)
+VOICE = {"N": ("am_michael", 1.22), "B": ("im_nicola", 1.0), "G": ("bm_george", 1.0)}
+SLOW = {4: .85, 6: .78, 7: .9, 8: .85, 9: 1.05, 12: .85, 14: .85, 16: .8, 18: .85, 21: .9}
+# seconds of silence after a line: room for the cloud and the stares
+GAP = {1: .3, 2: .25, 3: .45, 4: .3, 5: 1.7, 6: .45, 7: .55, 8: .5, 9: .5, 10: .2, 11: .2, 12: .45, 13: .2, 14: .7, 15: .5, 16: .5, 17: .25, 18: .5, 19: .2, 20: .6, 21: .15, 22: 1.3}
 MP3_SPEED = 1.28  # the narrator takes are read slowly
 LEAD, TAIL, MAX_PAUSE = .1, .9, .22
 SPOKEN = {"1815": "eighteen fifteen"}
-ARPA = {"waterloo": "W AO T ER L UW", "napoleon": "N AH P OW L IY AH N", "non": "N OW N", "buffet": "B AH F EY", "yacht": "Y AA T", "jet": "JH EH T"}
+ARPA = {"waterloo": "W AO T ER L UW", "napoleon": "N AH P OW L IY AH N", "yart": "Y AA R T", "munchies": "M AH N CH IY Z", "buffet": "B AH F EY", "yacht": "Y AA T", "jet": "JH EH T"}
 
 
 def french(p):
@@ -32,8 +32,8 @@ def record():
     d = pathlib.Path(os.environ["KOKORO"]); k = Kokoro(str(d / "kokoro-v1.0.onnx"), str(d / "voices-v1.0.bin"))
     for i, (who, text) in enumerate(LINES, 1):
         if (HERE / "lines" / f"{i:02d}.mp3").exists(): continue
-        p = k.tokenizer.phonemize(" ".join(SPOKEN.get(w.strip(".,"), w.strip(".,")) + w[len(w.rstrip(".,")):] for w in text.split()), "en-us").replace("bˈʌfeɪ", "bəfˈeɪ")
-        if who == "B": p = "nˈɔ̃." if text == "Non." else french(p)
+        p = k.tokenizer.phonemize(" ".join(SPOKEN.get(w.strip(".,"), w.strip(".,")) + w[len(w.rstrip(".,")):] for w in text.split()), "en-gb" if who == "G" else "en-us").replace("bˈʌfeɪ", "bəfˈeɪ")
+        if who == "B": p = french(p)
         x, sr = k.create(p, voice=VOICE[who][0], speed=VOICE[who][1] * SLOW.get(i, 1), is_phonemes=True)
         sf.write(HERE / "lines" / f"{i:02d}.wav", x, sr); print(i, who, p, round(len(x) / sr, 2), flush=True)
 

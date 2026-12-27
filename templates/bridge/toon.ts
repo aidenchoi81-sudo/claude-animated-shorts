@@ -228,8 +228,8 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick" | "shout";
-type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
+  | "pained" | "smile" | "smile_closed" | "lick" | "shout" | "baked" | "baked_open" | "baked_sad";
+type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral" | "baked";
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
 const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
@@ -248,6 +248,9 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
   shout: { eye: ["lid", "lid"], brow: [3, -2], mouth: "laugh" },
+  baked: { eye: ["baked", "baked"], brow: [-5, -2], mouth: "smile" },
+  baked_open: { eye: ["baked", "baked"], brow: [-7, -4], mouth: "grin" },
+  baked_sad: { eye: ["baked", "baked"], brow: [-7, 2], mouth: "frown" },
 };
 const halfLid = (k: EyeK): EyeK => (k === "dot" || k === "small" ? "lid" : k === "lid" ? "slit" : k === "shock" ? "shockHalf" : k);
 const eyeKind = (k: EyeK, lid: number): EyeK =>
@@ -264,6 +267,9 @@ const eye = (p: Pen, kind: EyeK, x: number, ey: number, u: number, side: number,
     case "happy": p.arc(x, ey + 3 * u, 8 * u, 6 * u, 200, 340, lw); break;
     case "dash": p.stroke([[x - 8.5 * u, ey], [x + 8.5 * u, ey]], lw); break;
     case "squeeze": p.stroke([[x + 6 * u * side, ey - 5 * u], [x - 6 * u * side, ey], [x + 6 * u * side, ey + 5 * u]], lw); break;
+    case "baked": // bloodshot, with a lid too heavy to lift
+      p.ell(x, ey, 11 * u, 10 * u, "#ffc9c2", 2.4 * u); for (const d of [-1, 1]) p.stroke([[x + d * 9 * u, ey + 3 * u], [x + d * 5 * u, ey + 4.5 * u]], 1.3 * u, "#e0453c"); p.ell(lx, ey + 3.4 * u, 3.8 * u, 4.4 * u, INK, 0);
+      p.ell(x, ey, 11.6 * u, 10.6 * u, mul(skin, [0.95, 0.8, 0.78]), 2.4 * u, 180, 360); p.stroke([[x - 12.5 * u, ey + 0.6 * u], [x + 12.5 * u, ey + 0.6 * u]], 4 * u); break;
     case "shock": case "shockHalf":
       p.ell(x, ey, 11 * u, 11 * u, WHITE, 2.6 * u); p.dot(lx - side * 1.5 * u, ey + 1.5 * u, 3 * u);
       if (kind === "shockHalf") { p.ell(x, ey, 11 * u, 11 * u, skin, 0, 180, 360); p.stroke([[x - 11 * u, ey], [x + 11 * u, ey]], 2.6 * u); }
@@ -431,8 +437,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     if (side) p.poly(R([[cx + 32 * u, yb], [cx + 66 * u, yb + 9 * u], [cx + 32 * u, yb + 8 * u]]), "#16171b", 2.5 * u);
     else { const [px, py] = R([[cx + f * 5 * u, yb + 3 * u]])[0]; p.ell(px, py, 35 * u, 0.07 * HH, "#16171b", 2.5 * u, 0, 180, (a * 180) / Math.PI); }
   } else if (o.hat === "bicorne") {
-    // Napoleon's hat, worn sideways, with a cockade; with `cap` set, a captain's cap sits on top of it
-    if (o.cap) hatOn(p, { ...o, hat: "peaked" }, hp, H, cx, hc - 0.36 * HH, light, seed, facing, side);
+    // Napoleon's hat, worn sideways, with a cockade
     const yb = crown + 0.3 * HH, w = (side ? 50 : 84) * u, col = "#2b2a36";
     const body = R([...curve([cx - w, yb + 2 * u], [cx, yb - 9 * u], [cx + w, yb + 2 * u], 14), ...curve([cx + w, yb + 2 * u], [cx + 0.62 * w, yb - 30 * u], [cx, yb - 56 * u], 10), ...curve([cx, yb - 56 * u], [cx - 0.62 * w, yb - 30 * u], [cx - w, yb + 2 * u], 10)]);
     p.shadedFill(body, col, mul(col, SH_FELT), light, w, 0.4); p.poly(body, null, ow);

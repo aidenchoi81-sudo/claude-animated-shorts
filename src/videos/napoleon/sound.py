@@ -9,7 +9,7 @@ sys.path[:0] = [os.path.join(HERE, "../../../templates/audio"), os.path.join(HER
 from dsp import SR, TAU, ns, tt, rng, lp, hp, bp, modal, smooth_noise, fades, phase, pan, st, place, widen, dbg, integrated, momentary_max, read_wav, write_wav
 import instruments as I
 import sfx_gen as S
-from sound import boom, clink, engine, gull_cry, limiter, splash
+from sound import boom, clink, gull_cry, limiter, splash
 
 VOICE, SHOTS = (json.load(open(os.path.join(HERE, "voice", f))) for f in ("voice.json", "nap_shots.json"))
 DUR, WORDS, LINES = VOICE["length"], VOICE["words"], VOICE["lines"]; N = ns(DUR); CUT = {s["id"]: s["a"] for s in SHOTS}; END = {s["id"]: s["b"] for s in SHOTS}
@@ -26,15 +26,16 @@ def slide(f0, f1, d, tau=.3):
 def pop(f=420): t = tt(.09); return fades(np.sin(phase(f * (1 + 1.6 * t / .09))) * np.exp(-t / .035), .002, .02)
 def ding(f=2350): return modal(1.1, [(f, 1, .4), (f * 1.5, .5, .25), (f * 2, .25, .15)], r)
 def boing(): t = tt(.7); return fades(np.sin(phase(190 * (1 + .5 * np.exp(-t * 5)) * (1 + .22 * np.sin(TAU * 13 * t) * np.exp(-t * 4)))) * np.exp(-t * 5.5), .003, .05)
-def ship_horn(d):
-    """three brassy ship's horns at once, far too loud"""
-    t = tt(d); y = 0
-    for f in (110, 138.6, 164.8, 55): p = phase(f * (1 + .004 * smooth_noise(len(t), r, 6))); y = y + sum(np.sin(k * p + k) / k ** .75 for k in range(1, 16))
-    return fades(np.tanh(lp(y, 3200) * .35), .03, .18)
-def jet(d): t = tt(d); p = phase(np.interp(t, [0, .5, d], [70, 170, 190]) * (1 + .1 * np.sin(TAU * 2.6 * t))); return fades(np.tanh(sum(np.sin(k * p) / k ** .7 for k in range(1, 10)) * .8) + .5 * bp(r.standard_normal(len(t)), 700, 5000), .04, .12)
+def puff(d):
+    """a long breath in, then far too much coming out"""
+    t = tt(d); return bp(r.standard_normal(len(t)), 500, 5200) * np.clip(t / .06, 0, 1) * np.exp(-t * 1.6)
+def inhale(d): t = tt(d); return fades(bp(r.standard_normal(len(t)), 900, 6500) * (t / d) ** 1.5 + .12 * np.sin(phase(300 + 500 * (t / d) ** 2)) * (t / d), .03, .04)
+def crackle(d): return S.rattle(d, r, 24)
+def wobble(d):
+    """a slow, seasick synth note: how his head feels"""
+    t = tt(d); return fades(sum(np.sin(phase(f * (1 + .035 * np.sin(TAU * 1.3 * t + k)))) for k, f in enumerate((220, 277.2, 329.6, 415.3))), .3, .4)
 def drum(d): return np.concatenate([lp(boom(r), 200)[:ns(.13)] * (.5 + .5 * i * .13 / d) for i in range(int(d / .13))])
 def sting(): """two low notes: dun dun"""; return np.concatenate([fades(sum(np.sin(TAU * f * k * tt(d)) / k ** 1.3 for f in (73.4, 77.8) for k in range(1, 9)) * np.exp(-tt(d) * 2), .01, .08) for d in (.24, .8)])
-def zip_(): return widen(S.whoosh(.35, r), r)
 
 
 def effects(v):
@@ -46,32 +47,32 @@ def effects(v):
 
     def bed(t0, t1, make, db, over=.12):
         t0, t1 = max(0, t0 - over), min(DUR, t1 + over); d = t1 - t0; y = st(make(d))[:, :ns(d)]; y = np.stack([fades(c, 2 * over, 2 * over) for c in y]); place(x, y * dbg(v + db - integrated(y)), t0)
-    sea, eng = (lambda d: S.water_bed(d, r, .6)), (lambda d: engine(d, r))
-    bed(0, C["20"], sea, -22); bed(C["21"], DUR, sea, -22); bed(C["20"], END["20-by"], lambda d: widen(S.bird_chirps(d, r, .5), r), -20)
-    bed(0, END["1"], eng, -20); ev(.05, ding(), -13, .3); ev(.7, gull_cry(r), -17, .4)
+    sea = lambda d: S.water_bed(d, r, .6)
+    bed(0, C["19"], sea, -22); bed(C["20"], DUR, sea, -22); bed(C["19"], END["19-by"], lambda d: widen(S.bird_chirps(d, r, .5), r), -20)
+    ev(.05, puff(1.2), -14); bed(0, END["1"], wobble, -20)
     ev(W(2, "dumped"), widen(boom(r), r), -10); ev(C["2-most"] + .3, gull_cry(r, 2), -13, .5)
-    # it washes up: a long creak, then a soft bump
-    ev(C["3"], S.creak(1.5, r, 60, 130), -13, -.3); ev(C["3"] + 1.6, lp(boom(r), 500), -5); ev(C["3"] + 1.75, boing(), -11); ev(C["4"] + .05, ding(), -13, .3)
-    bed(E(5) - .5, C["6"] + .1, lambda d: S.crickets(d, r), -14)
-    n = W(6, "does"); ev(n - .45, slide(500, 1100, .4), -14); ev(n + .05, pop(300), -7); ev(n + .12, ding(1900), -11); ev(W(7, "promotion"), I.glock(I.m2f(84), .8, r, 1), -11); ev(W(7, "promotion") + .16, I.glock(I.m2f(91), .8, r, 1.4), -10)
-    ev(C["8"] + .15, ding(2700), -11, .3); bed(C["9"], END["9"], jet, -8, .04)
-    for k in range(5): ev(C["9"] + .2 + .55 * k, splash(r), -9, (-1) ** k * .5)
-    ev(C["9"] + .9, gull_cry(r, 3), -11, -.4)
-    bed(C["10"], END["11"], lambda d: S.bubbles(d, r, 26, 200, 900, (.02, .06)), -13); ev(E(11) + .02, clink(r), -13, .3)
-    n = W(12, "conquered"); [ev(C["12"] + .15 + .16 * k, clink(r), -12, r.uniform(-.6, .6)) for k in range(5)]; ev(n + .08, S.rattle(.5, r, 40), -9); ev(n + .12, S.hurrah(r, 118, 1.0), -12, -.3); ev(n + .16, S.hurrah(r, 140, 1.0), -13, .3)
-    [ev(E(13) + .08 + .12 * k, clink(r), -14, .3) for k in range(2)]
-    # the chase, the button, the horn
-    bed(C["14"], W(14, "so"), eng, -17); ev(C["14"] + .5, lp(boom(r), 700), -8, -.5); ev(W(14, "so") + .55, ding(1500), -12)
-    b = W(14, "button") + .4; ev(b - .2, zip_(), -12); ev(b, S.hammer_hit(r, 1), -6); ev(b, pop(160), -6)
-    h = E(14) + .42; ev(h + .1, ship_horn(max(.9, C["15"] - h - .15)), 3); ev(h + .15, S.oof(r, "oh", 110), -4, .4); ev(h + .2, S.oof(r, "oh", 150), -5, -.4); ev(h + .9, slide(1500, 300, .8), -3, -.4); ev(h + 1.0, splash(r, 1.6), -5, -.4); ev(h + 1.4, splash(r, 1.6), -7, -.5)
-    ev(E(15) + .06, pop(700), -14); bed(C["16"], END["17"], eng, -14); ev(C["16"] + .1, widen(S.whoosh(1.1, r), r), -10); ev(W(17, "paris") - .3, modal(.7, [(3100, 1, .35), (4650, .6, .25), (6900, .3, .15)], r), -10, .3)
-    # the other passenger
-    ev(E(18) + .15, pop(900), -9); ev(E(18) + .5, pop(1000), -11); ev(C["19"] + .02, sting(), -6)
-    at = W(20, "attacked"); [ev(at + .1 + .13 * k, pop(380 + 60 * (k % 5)), -13, r.uniform(-.7, .7)) for k in range(10)]; bed(C["20-by"], END["20-by"], lambda d: np.concatenate([drum(d), np.zeros(ns(.3))]), -7, .05); ev(C["20-by"] + .1, S.whoa(r, 170, 1.2), -9)
-    [ev(C["21"] + .03 + .05 * k, pop(260 + 40 * (k % 6)), -10, r.uniform(-.8, .8)) for k in range(12)]; ev(E(21) + .1, sting(), -6)
-    j = C["22"]; ev(j + .1, S.whoa(r, 180, .8), -9); ev(j + .35, slide(1300, 260, .62), -8); ev(j + .95, widen(splash(r, 1.6), r), 0); ev(j + .95, lp(boom(r), 600), -5); ev(j + 1.52, pop(520), -8); ev(j + 1.56, ding(), -12)
-    [ev(C["23"] + .1 + .33 * k, pop(1300 + 200 * (k % 3)), -19, r.uniform(-.3, .3)) for k in range(int((C["24"] - C["23"]) / .33))]; ev(C["23"] + .5, gull_cry(r, 2), -16, -.4)
-    ev(C["24"] + .03, ding(), -11, .3); bed(C["24"], DUR, eng, -20); ev(E(24) + .1, I.glock(I.m2f(84), .8, r, 1), -12); ev(E(24) + .26, I.glock(I.m2f(91), .8, r, 1.4), -11)
+    # it washes up, and he notices
+    ev(C["3"] + .1, splash(r, 1.6), -10); ev(C["3"] + 1.35, ding(), -9, .2); ev(C["3"] + 1.45, pop(700), -11)
+    # not a flute: breath in, crackle, cloud, silence
+    ev(C["4"] + .05, pop(500), -13); ev(W(4, "flute") - .1, I.glock(I.m2f(84), .8, r, 1), -13)
+    e = E(5); ev(C["5"] + .1, inhale(e - C["5"] - .05), -11); ev(e - .5, crackle(.5), -15); ev(e + .05, widen(puff(1.9), r), -2); ev(e + .05, lp(boom(r), 300), -5); ev(e + .7, gull_cry(r, 3), -11, -.5)
+    bed(C["6"], END["6"], wobble, -15); ev(W(6, "hat"), boing(), -12)
+    ev(E(7) + .15, S.crickets(.5, r), -12); ev(C["8"] + .04, pop(260), -13); ev(C["9"] + .16, pop(200), -9); ev(C["9"] + .18, slide(400, 900, .3), -14)
+    # munchies
+    ev(C["10"] + .25, slide(300, 950, .55), -10); ev(E(10) - .05, ding(1900), -12)
+    n = W(11, "conquered") - .12; [ev(C["11"] + .05 + .13 * k, S.rattle(.12, r, 60) if k % 2 else clink(r), -11, r.uniform(-.6, .6)) for k in range(max(1, int((n - C["11"]) / .13)))]
+    ev(n, pop(180), -6); ev(n + .06, S.hurrah(r, 118, 1.0), -12, -.3); ev(n + .1, S.hurrah(r, 140, 1.0), -13, .3); ev(E(12) + .03, S.rattle(.25, r, 50), -12)
+    # the plan
+    ev(C["13"] + .05, lp(boom(r), 700), -11); ev(W(13, "genius"), I.glock(I.m2f(91), .8, r, 1.4), -13); ev(W(14, "tuesday") - .08, S.hammer_hit(r, 1), -7); ev(W(14, "tuesday") + .55, ding(1500), -13)
+    bed(E(14) + .05, C["15"] + .2, lambda d: S.crickets(d, r), -15, .05); bed(E(15), C["16"] + .2, lambda d: S.crickets(d, r), -15, .05); ev(E(16) - .15, slide(620, 180, .6), -10)
+    # paranoia: heartbeat, then the rabbit
+    for k in range(int((END["18"] - C["17"]) / .62)): [ev(C["17"] + .1 + .62 * k + o, lp(boom(r), 160), g) for o, g in ((0, -8), (.17, -11))]
+    ev(E(18) - .25, sting(), -8)
+    at = W(19, "attacked"); [ev(at + .1 + .13 * k, pop(380 + 60 * (k % 5)), -13, r.uniform(-.7, .7)) for k in range(10)]; bed(C["19-by"], END["19-by"], lambda d: np.concatenate([drum(d), np.zeros(ns(.3))]), -8, .05); ev(C["19-by"] + .1, S.whoa(r, 170, 1.2), -11)
+    [ev(C["20"] + .03 + .04 * k, pop(260 + 40 * (k % 6)), -10, r.uniform(-.8, .8)) for k in range(14)]; ev(E(20) - .05, sting(), -6)
+    # the getaway: brisk footsteps promised, one squeaky step a second delivered
+    ev(C["21"], widen(S.whoosh(.35, r), r), -11); [ev(C["22"] + .35 + .75 * k, S.creak(.3, r, 300, 520), -14, -.2) for k in range(4)]; ev(E(22) + .15, clink(r), -12, .5); ev(E(22) + .45, S.oof(r, "oh", 150), -13, .5)
+    ev(C["23"] + .02, ding(), -10, .2); bed(C["23"], DUR, wobble, -18); ev(E(23) + .1, crackle(.35), -14); ev(E(23) + .42, widen(puff(.9), r), -8)
     return x
 
 
