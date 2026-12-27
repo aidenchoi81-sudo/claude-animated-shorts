@@ -5,7 +5,7 @@ y is the caption centre as a share of the height; `moves` shifts it where it wou
 import json, os, re, subprocess, sys, tempfile
 
 src, conf, out = sys.argv[1:4]
-C = json.load(open(conf)); WORDS = json.load(open(os.path.join(os.path.dirname(conf), C["words"])))
+C = json.load(open(conf)); WORDS = json.load(open(os.path.join(os.path.dirname(conf), C["words"]))); WORDS = WORDS["words"] if isinstance(WORDS, dict) else WORDS
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../public/fonts")
 W, H, MAX_WORDS, MAX_CHARS = 1080, 1920, 4, 18
 WHITE, RED = r"{\1c&HFFFFFF&}", r"{\1c&H1E00F0&}"  # ASS colours are BGR; this red shows as (255, 24, 28) in the video

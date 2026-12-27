@@ -1,0 +1,32 @@
+// Fast renderer for both videos: bundles the page, steps its clock and pipes JPEG frames to ffmpeg. Finished pieces are kept, so a stopped render carries on.
+//   node render.mjs stills <short|long> <times or shot ids, comma separated> <out prefix> [scale]
+//   node render.mjs shots  <short|long>   writes voice/<name>_shots.json, the cut times sound.py reads
+//   node render.mjs video  <short|long> <out.mp4> [--fps 30] [--jobs 4] [--from s] [--to s] [--scale 1]
+// Needs playwright (or set PLAYWRIGHT to its path) and ffmpeg. REMOTION_BROWSER picks the browser.
+import { createRequire } from "node:module";
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import os from "node:os"; import { fileURLToPath } from "node:url";
+const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, "../../.."), esbuild = require("esbuild"), { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
+const [mode, story, what, ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf("--" + k); return i < 0 ? d : Number(rest[i + 1]); };
+const js = esbuild.buildSync({ entryPoints: [path.join(HERE, "page.ts")], bundle: true, write: false, format: "iife", target: "chrome120", loader: { ".json": "json" }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error" }).outputFiles[0].text;
+const server = http.createServer((q, r) => { if (q.url === "/p.js") { r.setHeader("content-type", "text/javascript"); r.end(js); } else if (q.url === "/Anton-Regular.ttf") r.end(fs.readFileSync(path.join(ROOT, "public/fonts/Anton-Regular.ttf"))); else { r.setHeader("content-type", "text/html"); r.end('<!doctype html><meta charset="utf-8"><body><script src="/p.js"></script>'); } });
+await new Promise((r) => server.listen(0, "127.0.0.1", r)); const url = `http://127.0.0.1:${server.address().port}/`;
+// MESA=1 draws with Mesa's llvmpipe (Linux: apt install libegl1 libegl-mesa0 libgles2), about twice as fast as Chrome's own SwiftShader
+const mesa = process.env.MESA === "1", GL = mesa ? ["--use-gl=angle", "--use-angle=gl-egl"] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+if (mesa) Object.assign(process.env, { LIBGL_ALWAYS_SOFTWARE: "1", LP_NATIVE_VECTOR_WIDTH: "256", LP_NUM_THREADS: process.env.LP_NUM_THREADS ?? "1" });
+const open = async (scale) => { const b = await chromium.launch({ executablePath: process.env.REMOTION_BROWSER || undefined, args: [...GL, "--ignore-gpu-blocklist", "--no-proxy-server"] }), p = await b.newPage(); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) console.error(m.text().slice(0, 600)); }); p.on("pageerror", (e) => console.error(String(e).slice(0, 600))); await p.goto(url); const info = await p.evaluate(([n, s, a]) => window.start(n, s, a), [story, scale, Number(process.env.SAMPLES ?? 4)]); return { b, p, info }; };
+const shoot = async (p, T, q = 0.93) => Buffer.from(await p.evaluate(([t, k]) => window.frame(t, k), [T, q]), "base64");
+if (mode === "shots") { const { b, info } = await open(0.1); fs.writeFileSync(path.join(HERE, "voice", story + "_shots.json"), JSON.stringify(info.shots.map((x) => ({ ...x, a: +x.a.toFixed(3), b: +x.b.toFixed(3) })))); await b.close(); }
+else if (mode === "stills") {
+  const [prefix, scale] = rest, jobs = Math.min(4, what.split(",").length); let info; const list = [];
+  const first = await open(Number(scale ?? 0.5)); info = first.info;
+  for (const w of what.split(",")) { if (w === "all") { for (const s of info.shots) list.push([s.id, s.a + (s.b - s.a) * 0.6]); continue; } const [id, k] = w.split("@"), s = info.shots.find((x) => x.id === id); s && !/^\d+\.\d*$/.test(id) ? list.push([w, s.a + (s.b - s.a) * Number(k ?? 0.6)]) : list.push([w, Number(w)]); }
+  const n = Math.min(4, Math.max(jobs, list.length > 3 ? 4 : 1)), tabs = [first, ...(await Promise.all(Array.from({ length: n - 1 }, () => open(Number(scale ?? 0.5)))))]; let i = 0;
+  await Promise.all(tabs.map(async ({ b, p }) => { while (i < list.length) { const [id, T] = list[i++], t0 = Date.now(); try { fs.writeFileSync(`${prefix}${id.replace(/[@#]/g, "_")}.jpg`, await shoot(p, T)); console.log(id, T.toFixed(2), Date.now() - t0, "ms"); } catch (e) { console.log("FAILED", id, String(e).slice(0, 160)); process.exitCode = 1; } } await b.close(); }));
+} else {
+  const fps = opt("fps", 30), jobs = opt("jobs", os.cpus().length), scale = opt("scale", 1), dir = what + ".parts"; fs.mkdirSync(dir, { recursive: true });
+  const probe = await open(scale), len = probe.info.length, f0 = Math.round(opt("from", 0) * fps), f1 = Math.min(Math.round(opt("to", 1e9) * fps), Math.round(len * fps)), size = opt("piece", 6) * fps, parts = []; for (let f = f0; f < f1; f += size) parts.push([f, Math.min(f + size, f1)]); const name = ([a, b]) => path.join(dir, `${String(a).padStart(6, "0")}-${b}.mp4`), todo = parts.filter((p) => !fs.existsSync(name(p))); console.log(parts.length, "pieces,", todo.length, "to draw"); const t0 = Date.now(); let done = 0;
+  const work = async (tab) => { while (todo.length) { const part = todo.shift(), tmp = name(part) + ".tmp.mp4", ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-", "-vf", "scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-threads", "1", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv", tmp], { stdio: ["pipe", "inherit", "inherit"] }), end = new Promise((r) => ff.on("close", r)); for (let f = part[0]; f < part[1]; f++) { if (!ff.stdin.write(await shoot(tab.p, f / fps))) await new Promise((r) => ff.stdin.once("drain", r)); done++; } ff.stdin.end(); if (await end) throw new Error("ffmpeg failed"); fs.renameSync(tmp, name(part)); console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s: ${done} frames, ${todo.length} pieces left`); } await tab.b.close(); };
+  await Promise.all([probe, ...(await Promise.all(Array.from({ length: jobs - 1 }, () => open(scale))))].map(work)); const txt = path.join(dir, "list.txt"); fs.writeFileSync(txt, parts.map((p) => `file '${path.resolve(name(p))}'`).join("\n")); execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", txt, "-c", "copy", "-movflags", "+faststart", what]); console.log("wrote", what);
+}
+server.close();

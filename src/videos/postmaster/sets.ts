@@ -13,18 +13,18 @@ export const GUN: V3 = [30, QY + 0.9, -4], POLE: V3 = [-19, QY, -2.2];
 export const CON_X = 2000, LON_X = 3000, DEEP_X = 4000;
 const LAMP = "#ffc766";
 
-const plane = (w: number, h: number, m: THREE.Material, at: V3, rot: V3 = [0, 0, 0], rep?: [number, number]) => {
+export const plane = (w: number, h: number, m: THREE.Material, at: V3, rot: V3 = [0, 0, 0], rep?: [number, number]) => {
   const g = new THREE.PlaneGeometry(w, h);
   if (rep) { const u = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * rep[0], u.getY(i) * rep[1]); }
   const o = new THREE.Mesh(g, m); o.position.set(...at); o.rotation.set(...rot); return o;
 };
-const leafGeo = (() => { // drooping palm frond along +x
+export const leafGeo = (() => { // drooping palm frond along +x
   const pos: number[] = [], idx: number[] = [], N = 7;
   for (let i = 0; i <= N; i++) { const t = i / N, x = 2.7 * t, y = 0.75 * Math.sin(t * 2.0) - 1.5 * t * t, w = 0.42 * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.07)); pos.push(x, y - 0.2 * w, -w, x, y + 0.12, 0, x, y - 0.2 * w, w); }
   for (let i = 0; i < N; i++) { const a = i * 3; for (const j of [0, 1]) idx.push(a + j, a + j + 1, a + j + 4, a + j, a + j + 4, a + j + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 })();
-const palm = (k: Kit, x: number, y: number, z: number, h: number, seed: number) => {
+export const palm = (k: Kit, x: number, y: number, z: number, h: number, seed: number) => {
   const r = seeded(seed * 77 + 3), lean = (r() - 0.5) * 2.4; let p: V3 = [x, y, z];
   for (let i = 1; i <= 6; i++) { const t = i / 6, q: V3 = [x + lean * t * t, y + h * t, z + 0.3 * t]; k.bar(p, q, 0.2 - 0.07 * t, i % 2 ? "#8a6a4c" : "#7a5c44", 9); p = q; }
   for (let i = 0; i < 9; i++) k.add(leafGeo, i % 2 ? "#3f8f4c" : "#2f7a48", p, [0, (i / 9) * Math.PI * 2 + r() * 0.4, (r() - 0.5) * 0.4], [0.9 + 0.35 * r(), 1, 1]);

@@ -33,7 +33,7 @@ const O = {
 type Who = keyof typeof O;
 
 // ---------------- things in hands ----------------
-const HELD: Record<string, (p: Pen, l: P2, r: P2, u: number, k: number) => void> = {
+export const HELD: Record<string, (p: Pen, l: P2, r: P2, u: number, k: number) => void> = {
   glass: (p, _l, [x, y], u) => { p.stroke([[x, y - 4 * u], [x, y - 16 * u]], 2.4 * u); p.poly([[x - 9 * u, y - 34 * u], [x + 9 * u, y - 34 * u], [x + 6.5 * u, y - 18 * u], [x - 6.5 * u, y - 18 * u]], "#dfe9f2", 2.2 * u); p.poly([[x - 8 * u, y - 28 * u], [x + 8 * u, y - 28 * u], [x + 6 * u, y - 19 * u], [x - 6 * u, y - 19 * u]], "#a8243a", 0); p.dot(x, y, 5.5 * u); },
   bottle: (p, _l, [x, y], u, pour) => { const c = (dx: number, dy: number): P2 => [x + (dx * 0.34 + dy * 0.94) * -u, y + (dx * 0.94 - dy * 0.34) * u]; p.poly([c(-7, -14), c(7, -14), c(7, 16), c(3, 24), c(3, 36), c(-3, 36), c(-3, 24), c(-7, 16)], "#2f6d4a", 2.4 * u); p.poly([c(-7, -6), c(7, -6), c(7, 8), c(-7, 8)], "#f2e4c8", 1.4 * u); const m = c(0, 36); if (!pour) { p.dot(x, y, 5.5 * u); return; } const gx = m[0] - 7 * u, gy = m[1] + 62 * u; p.stroke(curve(m, [m[0] - 6 * u, m[1] + 8 * u], [gx, gy]), 3.4 * u, "#a8243a"); p.stroke([[gx, gy + 6 * u], [gx, gy + 24 * u]], 3 * u); p.ell(gx, gy + 25 * u, 11 * u, 3 * u, "#dfe9f2", 2 * u); p.poly([[gx - 13 * u, gy - 18 * u], [gx + 13 * u, gy - 18 * u], [gx + 9 * u, gy + 7 * u], [gx - 9 * u, gy + 7 * u]], "#dfe9f2", 2.4 * u); p.poly([[gx - 11.5 * u, gy - 10 * u], [gx + 11.5 * u, gy - 10 * u], [gx + 8 * u, gy + 5 * u], [gx - 8 * u, gy + 5 * u]], "#a8243a", 0); p.dot(x, y, 5.5 * u); },
   tommy: (p, l, r, u) => { const a: P2 = [r[0] + 14 * u, r[1] + 5 * u], b: P2 = [l[0] - 26 * u, l[1] - 9 * u]; p.band([a, [r[0] - 4 * u, r[1]]], "#8a5a34", 8 * u, 1.8 * u, "round"); p.band([r, l], "#4a4f5c", 7 * u, 1.8 * u, "round"); p.band([l, b], "#7d848c", 3.4 * u, 1.6 * u, "round"); const m: P2 = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 9 * u]; p.ell(m[0], m[1], 10 * u, 10 * u, "#5b6170", 2.4 * u); p.dot(l[0], l[1], 5.5 * u); p.dot(r[0], r[1], 5.5 * u); },
@@ -72,12 +72,12 @@ const fx = (key: string, cw: number, ch: number, draw: (p: Pen) => void, at: V3,
 
 // ---------------- drawn effects ----------------
 /** comic blast: a jagged star in three colours that opens fast, then breaks up */
-const blast = (p: Pen, t: number) => {
+export const blast = (p: Pen, t: number) => {
   const e = 1 - (1 - t) ** 3, star = (R: number, k: number, s: number): P2[] => Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 6.283 + s, r = R * (i % 2 ? k : 0.86 + 0.28 * rnd(i, 17)); return [250 + r * Math.cos(a), 250 + r * Math.sin(a)]; });
   const R = 70 + 165 * e; p.poly(star(R, 0.66, 0), "#ff6a2a", 9 * (1 - t) + 2); p.poly(star(R * 0.74, 0.68, 0.15), "#ffc23a", 0); if (t < 0.7) p.poly(star(R * 0.46, 0.7, 0.3), "#fff8d8", 0);
 };
 /** water thrown up by the charge: a lumpy column that climbs, hangs and drops */
-const geyser = (p: Pen, t: number) => {
+export const geyser = (p: Pen, t: number) => {
   const H = 640 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.84)) ** 0.8, w = 120 + 90 * t;
   for (const pass of [0, 1, 2]) { const g = pass ? 0 : 10, col = pass === 0 ? INK : pass === 1 ? "#8fd0f4" : "#e4f6ff", k = pass === 2 ? 0.62 : 1;
     p.poly([[400 - w * k - g, 760], [400 - w * 0.55 * k - g, 760 - H * 0.96], [400 + w * 0.55 * k + g, 760 - H * 0.96], [400 + w * k + g, 760]], col, 0);
@@ -85,8 +85,8 @@ const geyser = (p: Pen, t: number) => {
     for (let i = 0; i < 7; i++) p.ell(400 + (i - 3) * w * 0.42, 765 - 14 * rnd(i, 7), 42 * k + g, 34 * k + g, col, 0); }
   for (let i = 0; i < 12; i++) { const a = rad(200 + 140 * rnd(i, 11)), v = 520 + 260 * rnd(i, 12), y = 500 + Math.sin(a) * v * t + 620 * t * t; if (y < 770 && Math.abs(Math.cos(a)) * v * t * 0.8 > w * 1.3) p.ell(400 + Math.cos(a) * v * t * 0.8, y, 15, 20, "#c4e8fb", 7); }
 };
-const smoke = (p: Pen, t: number, cols: [string, string]) => { for (const pass of [0, 1]) for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28 + 0.4, d = (40 + 105 * t) * (0.6 + 0.4 * rnd(i, 3)), r = (52 + 38 * rnd(i, 4)) * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75)); if (!i) { const c = 88 + 40 * t; if (t < 0.8) p.ell(250, 250, c + (pass ? 0 : 9), c + (pass ? 0 : 9), pass ? cols[0] : INK, 0); } if (r > 3) p.ell(250 + d * Math.cos(a), 250 + d * Math.sin(a) * 0.85, r + (pass ? 0 : 9), r + (pass ? 0 : 9), pass ? (i % 2 ? cols[0] : cols[1]) : INK, 0); } };
-const gull = (p: Pen, flap: number, shock: boolean) => {
+export const smoke = (p: Pen, t: number, cols: [string, string]) => { for (const pass of [0, 1]) for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28 + 0.4, d = (40 + 105 * t) * (0.6 + 0.4 * rnd(i, 3)), r = (52 + 38 * rnd(i, 4)) * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75)); if (!i) { const c = 88 + 40 * t; if (t < 0.8) p.ell(250, 250, c + (pass ? 0 : 9), c + (pass ? 0 : 9), pass ? cols[0] : INK, 0); } if (r > 3) p.ell(250 + d * Math.cos(a), 250 + d * Math.sin(a) * 0.85, r + (pass ? 0 : 9), r + (pass ? 0 : 9), pass ? (i % 2 ? cols[0] : cols[1]) : INK, 0); } };
+export const gull = (p: Pen, flap: number, shock: boolean) => {
   for (const s of [-1, 1]) { const y = 190 - 95 * flap; p.poly([[250 + s * 30, 205], ...curve([250 + s * 40, 185], [250 + s * 130, y - 40], [250 + s * 225, y + 40], 8), ...curve([250 + s * 225, y + 40], [250 + s * 130, y + 34], [250 + s * 35, 245], 8)], "#f4f3ee", 8); p.poly([[250 + s * 180, y + 4], [250 + s * 225, y + 40], [250 + s * 168, y + 42]], "#4a4f5e", 5); }
   p.ell(250, 240, 48, 62, "#ffffff", 9); p.ell(250, 165, 42, 40, "#ffffff", 9);
   for (const s of [-1, 1]) if (shock) { p.ell(250 + s * 17, 156, 14, 15, "#ffffff", 5); p.dot(250 + s * 17, 158, 4.5); } else p.ell(250 + s * 15, 158, 5, 8, INK, 0);

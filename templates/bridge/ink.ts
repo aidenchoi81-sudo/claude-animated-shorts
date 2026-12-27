@@ -44,6 +44,7 @@ export type InkOptions = {
   farOpacity?: number; // opacity multiplier reached at distFar
   fadeNear?: number; // m: start of the far fade-out
   fadeFar?: number; // m: lines gone
+  quick?: boolean; // skip pixels with no edge at two test distances; much faster on software WebGL, same lines
 };
 
 const DEF: Required<InkOptions> = {
@@ -52,7 +53,7 @@ const DEF: Required<InkOptions> = {
   color: "#030303", strength: 1.0,
   widthNear: 5.1, widthFar: 3.3, distNear: 6, distFar: 90, creaseScale: 0.8, // round 3: creases 0.64 -> 0.8 (building corners)
   depthLo: 0.01, depthHi: 0.03, angleLo: 35, angleHi: 50, concaveGain: 0.7, // depth jumps from 1 %; creases from 35 deg (roof eaves)
-  farOpacity: 0.95, fadeNear: 150, fadeFar: 450,
+  farOpacity: 0.95, fadeNear: 150, fadeFar: 450, quick: false,
 };
 
 const FS_VERT = /* glsl */ `
@@ -160,6 +161,17 @@ void main() {
   vec3 n0 = nc.xyz;
   vec3 P0 = viewPos(vUv, zc);
   float eD = 0.0, eN = 0.0;
+#ifdef QUICK
+  bool any = false;                                  // is there a depth jump or a fold at half or full line width?
+  for (int k = 1; k <= 2 && !any; k++) for (int a = 0; a < 4; a++) {
+    vec2 o = STEP[a] * texel * ceil((w + 0.5) / SLEN[a] * 0.5 * float(k));
+    float z1 = dist(tDepth, vUv - o), z2 = dist(tDepth, vUv + o);
+    if (2.0 * Wc - 1.0 / z1 - 1.0 / z2 > Wc * depthLo) { any = true; break; }
+    vec4 n1 = textureLod(tNormal, vUv - o, 0.0), n2 = textureLod(tNormal, vUv + o, 0.0);
+    if (min(dot(n0, n1.xyz), dot(n0, n2.xyz)) < cosLo) { any = true; break; }
+  }
+  if (!any) { gl_FragColor = vec4(0.0); return; }
+#endif
   for (int a = 0; a < 4; a++) {
     for (int r = 1; r <= RMAX; r++) {
       vec2 o = STEP[a] * texel * float(r);
@@ -194,9 +206,17 @@ uniform int debug;
 varying vec2 vUv;
 float m(float x, float y) { return texture2D(tMask, vUv + vec2(x, y) * texel).r; }
 void main() {
+#ifdef QUICK
+  // the mask is filtered linearly here: four taps between pixels give the same 1-2-1 tent
+  vec4 q0 = texture2D(tMask, vUv + vec2(0.5, 0.5) * texel), q1 = texture2D(tMask, vUv + vec2(-0.5, 0.5) * texel);
+  vec4 q2 = texture2D(tMask, vUv + vec2(0.5, -0.5) * texel), q3 = texture2D(tMask, vUv + vec2(-0.5, -0.5) * texel);
+  float a = (q0.r + q1.r + q2.r + q3.r) * 0.25;
+  if (a <= 0.0 && debug == 0) { gl_FragColor = texture2D(inputBuffer, vUv); return; }
+#else
   float a = (4.0 * m(0.0, 0.0)
     + 2.0 * (m(1.0, 0.0) + m(-1.0, 0.0) + m(0.0, 1.0) + m(0.0, -1.0))
     + m(1.0, 1.0) + m(-1.0, 1.0) + m(1.0, -1.0) + m(-1.0, -1.0)) / 16.0;   // 1-2-1 tent = anti-aliasing
+#endif
   vec4 c = texture2D(inputBuffer, vUv);
   if (debug == 1) { gl_FragColor = vec4(vec3(1.0 - a), 1.0); return; }               // mask only
   if (debug == 2) { gl_FragColor = vec4(texture2D(tNormal, vUv).xyz * 0.5 + 0.5, 1.0); return; } // world normals
@@ -285,11 +305,12 @@ export class InkPass extends Pass {
       concaveGain: { value: o.concaveGain }, farOpacity: { value: o.farOpacity },
       fadeNear: { value: o.fadeNear }, fadeFar: { value: o.fadeFar }, strength: { value: o.strength }, useMain: { value: 0 }, pxScale: { value: 1 }, fogRange: { value: new THREE.Vector2(0, 0) }, fogStart: { value: 60 },
     });
-    this.compMat = fs(COMP_FRAG, {
+        this.compMat = fs(COMP_FRAG, {
       inputBuffer: { value: null }, tMask: { value: this.maskRT.texture }, tNormal: { value: this.rt.texture },
       texel: { value: texel }, inkColor: { value: new THREE.Color(o.color) }, debug: { value: 0 },
       fogColor: { value: new THREE.Color() }, fogInk: { value: 0.3 },
     });
+    if (o.quick) { this.maskMat.defines = { QUICK: 1 }; this.compMat.defines = { QUICK: 1 }; this.maskRT.texture.minFilter = this.maskRT.texture.magFilter = THREE.LinearFilter; }
     this.copyMat = fs(COPY_FRAG, { tSrc: { value: this.tmpRT.texture } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.maskMat);
     this.quad.frustumCulled = false;
