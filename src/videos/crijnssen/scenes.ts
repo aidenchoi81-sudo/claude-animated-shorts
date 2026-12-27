@@ -39,7 +39,7 @@ export const salvo = (c: C, list: [number, number, number][], w = 9) => c.w.card
 type Tone = string | [from: string, to: string, t: number];
 /** colours of the land; everything not named is quiet green, Australia sand */
 export const tones = (m: Chart, o: Record<string, Tone>) => { for (const [n, mat] of Object.entries(m.land)) { const v = o[n] ?? (n === "australia" ? "#e0ac68" : "#9cbf74"), c = mat.uniforms.uTint.value as { set: (x: string) => void }; c.set(typeof v === "string" ? v : mixHex(v[0], v[1], v[2])); } };
-export const chartView = (c: C, red: string[], k: number) => { const m = c.w.chart(); c.w.mood("map"); c.w.onlySky(); tones(m, { ...Object.fromEntries(red.map((n) => [n, ["#9cbf74", "#d4553f", k] as Tone])), ...(red.includes("java") ? { bali: "#d4553f", madura: "#d4553f" } : { java: "#f2c14a", madura: "#f2c14a" }) }); m.route.geometry.setDrawRange(0, 0); return m; };
+export const chartView = (c: C, red: string[], k: number) => { const m = c.w.chart(); c.w.mood("map"); c.w.onlySky(); tones(m, { ...(red.includes("java") ? { bali: "#d4553f", madura: "#d4553f" } : { java: "#f2c14a", madura: "#f2c14a" }), ...Object.fromEntries(red.map((n) => [n, ["#9cbf74", "#d4553f", k] as Tone])) }); m.route.geometry.setDrawRange(0, 0); return m; };
 /** a ship as a counter on the map */
 export const toy = (w: World, n: BoatName, x: number, z: number, yaw: number, s: number, wake = 0, y = 0, roll = 0, cover = 0) => w.boat(n, x, z, yaw, { s, wake, y: 0.12 + y, roll, calm: true, cover });
 export { monkey, wob };

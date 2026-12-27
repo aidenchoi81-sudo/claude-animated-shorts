@@ -72,7 +72,7 @@ def music():
         if k not in cache: cache[k] = make().astype(np.float32)
         x = cache[k]; place(m, pan(x, p) if x.ndim == 1 else x, t, g)
     pluck = lambda n, t, v, d, p, g=1.0: play(("pl", n, v, d), lambda: I.pluck(I.m2f(n), v, r, d), t, g, p)
-    starts = [(int(round(t / BAR)), mood) for t, mood in PLAN]
+    starts = list({int(round(t / BAR)): mood for t, mood in PLAN}.items())  # two moods in one bar: the later one plays
     sect = [max((s for s in starts if s[0] <= k), key=lambda s: s[0]) for k in range(BARS)]
     for k, (k0, mood) in enumerate(sect):
         chords, scale, *_ , parts = MOODS[mood]; chords = chords.split(); i = (k - k0) % 8; last = k == BARS - 1
@@ -181,7 +181,7 @@ def effects(v):
         ev(C["4-By"] + .3, gull_cry(r, 2), -17, .4); n = W(4, "By", 1); ev(n - .5, widen(S.whoosh(.9, r), r), -11); bed(n, END["4-By"], eng, -17)
         s = W(5, "spots"); drone(C["5"] + .6, END["5-That"], -11, -.1); ev(s, horn(.35, r, 147), -10); ev(s + .3, horn(.35, r, 147), -10)
         bed(C["6"], END["6"], eng, -18); o = W(6, "only"); ev(o, lp(boom(r), 900), -4, -.3); ev(o + .5, lp(boom(r), 900), -4, .3)
-        bed(C["7"], DUR, eng, -19); ev(W(7, "Tap") if any(w["w"].lower() == "tap" for w in WORDS) else C["7-sail"], ding(r), -13); leaves(C["7-sail"] + .5, 1, -16)
+        bed(C["7"], DUR, eng, -19); ev(W(7, "Tap") if any(w["line"] == 7 and w["w"].lower() == "tap" for w in WORDS) else C["7-sail"], ding(r), -13); leaves(C["7-sail"] + .5, 1, -16)
         return x
     # ---- long
     ev(.4, gull_cry(r), -16, .4); ev(C["2-crew"] + .8, S.oof(r, "ugh", 100), -13); leaves(C["2-three"] + .2); drone(C["3"], END["3"], -17); ev(C["3-Four"] + .3, horn(.6, r, 98), -13, -.3); ev(W(3, "escape"), horn(.5, r, 110), -14, .3)

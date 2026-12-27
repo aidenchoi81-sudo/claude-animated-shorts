@@ -56,7 +56,7 @@ export class Film {
     const U = wide ? H / 1080 : W / 1080, size = (l.size ?? (wide ? 92 : 128)) * U, left = (l.at ?? (wide ? "left" : "center")) === "left", x = left ? 84 * U : W / 2, y = (l.y ?? (wide ? 0.83 : 0.15)) * H + (1 - ease((t - from) / 0.3)) * 26 * U;
     const say = (s: string, yy: number, z: number, col: string) => { g.font = `${z}px Anton`; g.lineWidth = z * 0.13; g.strokeText(s, x, yy); g.fillStyle = col; g.fillText(s, x, yy); };
     g.save(); g.globalAlpha = a; g.textAlign = left ? "left" : "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round"; g.strokeStyle = "#0b0812"; if ("letterSpacing" in g) (g as unknown as { letterSpacing: string }).letterSpacing = `${size * 0.015}px`;
-    let z = size; g.font = `${z}px Anton`; const max = W * (wide ? 0.88 : 0.9); while (g.measureText(l.text).width > max) g.font = `${(z -= 2)}px Anton`; say(l.text, y, z, l.col ?? "#ffffff"); if (l.sub) say(l.sub, y + size * 0.66, size * 0.46, "#ffd34f"); g.restore();
+    let z = size; g.font = `${z}px Anton`; const max = W * (wide ? 0.88 : 0.9); while (g.measureText(l.text).width > max) g.font = `${(z -= 2)}px Anton`; say(l.text, y, z, l.col ?? "#ffffff"); if (l.sub) { let s = size * 0.46; g.font = `${s}px Anton`; while (g.measureText(l.sub).width > max) g.font = `${(s -= 2)}px Anton`; say(l.sub, y + size * 0.66, s, "#ffd34f"); } g.restore();
   }
 }
 /** the caption font, needed before the first frame */

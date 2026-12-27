@@ -47,7 +47,7 @@ export const leafMat = () => {
   m.fragmentShader = m.fragmentShader.replace("// brushed variation", /* glsl */ `{
     vec2 p = vec2(vP.x + vP.z * 0.8, vP.y + vP.z * 0.25) * (vD > 60.0 ? 0.9 : 2.1) - (vP - vL).xy * 0.0; float dk = 0.0, lt = 0.0;
     for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 1.0 : 1.45) + float(k) * 7.3, i = floor(q), f = fract(q) - 0.5; float r = h1(i + 5.0), an = r * 6.283, c = cos(an), s = sin(an); f -= (vec2(h1(i + 1.7), h1(i + 9.1)) - 0.5) * 0.3; vec2 g = vec2(c * f.x + s * f.y, -s * f.x + c * f.y);
-      float e = abs(g.y) - 0.15 * (1.0 - 9.0 * g.x * g.x), aa = max(fwidth(g.y) * 1.2, 0.012), in1 = smoothstep(aa, -aa, e) * step(abs(g.x), 0.33); if (r > 0.35) { if (k == 0) lt = max(lt, in1); else dk = max(dk, in1); } }
+      float e = abs(g.y) - 0.15 * (1.0 - 9.0 * g.x * g.x), aa = max(fwidth(g.y) * 1.2, 0.012), in1 = (1.0 - smoothstep(-aa, aa, e)) * step(abs(g.x), 0.33); if (r > 0.35) { if (k == 0) lt = max(lt, in1); else dk = max(dk, in1); } }
     float near = 1.0 - smoothstep(70.0, 170.0, vD); a *= mix(1.0, 1.32, lt * near); a *= mix(1.0, 0.66, dk * (1.0 - lt) * near); }
   // brushed variation`);
   return m;

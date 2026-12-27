@@ -125,7 +125,7 @@ export const jumbo = () => { const k = new Kit(), W = "#f4f1ea", len = 39; const
   k.add(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(2.6, 0), new THREE.Vector2(-2.4, 0), new THREE.Vector2(-4.6, 6.4), new THREE.Vector2(-2.4, 6.4)]), { depth: 0.3, bevelEnabled: false }), "#c8483f", [-15.6, 1, -0.15]); k.box(0.1, 0.7, 1.7, "#26305a", [17.6, 0.75, 0], [0, 0, 0.5]); void len; return group(k.mesh(M())); };
 
 // ---------------- islands and coasts ----------------
-const crownBall = (k: Kit, r: () => number, x: number, y: number, z: number, R: number) => k.add(bush(R, r() * 50, 12, 8), GREENS[Math.floor(r() * 5)], [x, y, z], [0, r() * 3, 0], [1.15, 0.8, 1]);
+const crownBall = (k: Kit, r: () => number, x: number, y: number, z: number, R: number, C = GREENS) => k.add(bush(R, r() * 50, 12, 8), C[Math.floor(r() * Math.min(5, C.length))], [x, y, z], [0, r() * 3, 0], [1.15, 0.8, 1]);
 /** a small island, about 2R across, with a beach, rocks, jungle and palms */
 export const islet = (seed: number, R: number, H: number, palms: number) => {
   const k = new Kit(), g = new Kit(), r = seeded(seed * 131 + 3), blob = (s: number) => { const sh = new THREE.CylinderGeometry(s * 0.93, s * 1.08, 1, 26); const p = sh.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = 1 + 0.1 * Math.sin(a * 3 + seed) + 0.06 * Math.sin(a * 5 + seed * 2); p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q * 0.75); } sh.computeVertexNormals(); return sh; };
@@ -142,7 +142,7 @@ export const coast = (seed: number, tone = 0) => {
   const sh = new THREE.PlaneGeometry(W * 2, 16, 60, 6).rotateX(-Math.PI / 2), p = sh.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = 2.2 * Math.sin(x * 0.07 + seed) + 1.3 * Math.sin(x * 0.19); p.setY(i, 1.7 * (1 - THREE.MathUtils.smoothstep(z + e, -4, 6.4)) - 0.35); p.setZ(i, z + e * 0.5); } sh.computeVertexNormals(); k.add(sh, "#ecd3a0", [0, 0, -6]);
   g.box(W * 2, 3, 40, "#3f7f46", [0, 0.2, -33]);
   for (let i = 0; i < 9; i++) g.add(new THREE.SphereGeometry(1, 26, 12, 0, 6.29, 0, 1.57), tone ? "#7f8f50" : i % 2 ? "#2f6b48" : "#2a5f4a", [-W + i * 38 + 10 * r(), 0, -46 - 18 * r()], [0, 0, 0], [30 + 14 * r(), (tone ? 9 : 20) + 14 * r(), 22]);
-  for (let i = 0; i < 230; i++) { const x = -W + 2 * W * r(), u = r(), z = -13 - 40 * u; crownBall(g, r, x, 1.8 + u * (tone ? 7 : 17) + 2 * r(), z, 1.7 + 2.4 * r()); void G; }
+  for (let i = 0; i < 230; i++) { const x = -W + 2 * W * r(), u = r(), z = -13 - 40 * u; crownBall(g, r, x, 1.8 + u * (tone ? 7 : 17) + 2 * r(), z, 1.7 + 2.4 * r(), G); }
   for (let i = 0; i < 34; i++) palm(g, -W + (i + r()) * 8.8, 1, -8.5 - 3.5 * r(), 5.5 + 3.5 * r(), seed * 40 + i);
   for (let i = 0; i < 26; i++) k.ball(0.4 + 0.8 * r(), "#8f8a84", [-W + 2 * W * r(), 0.3, -1 - 4 * r()], [1.3, 0.8, 1]);
   return group(k.mesh(M()), g.mesh(G1()));
