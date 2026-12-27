@@ -133,6 +133,18 @@ export class Street {
     const rain = rainMesh(1700); rain.layers.set(NOINK); rain.renderOrder = 9; root.add(rain); this.dry.push(rain);
   }
 
+  /** frees every GPU resource (the scene passes dispose={null} to its primitives) */
+  dispose() {
+    this.rt.dispose(); U.uGlow.value?.dispose();
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      m.geometry.dispose();
+      const mat = m.material as THREE.MeshBasicMaterial & Partial<THREE.ShaderMaterial>;
+      for (const t of [mat.map, mat.uniforms?.map?.value, mat.uniforms?.emap?.value]) (t as THREE.Texture | null | undefined)?.dispose();
+      mat.dispose();
+    });
+  }
+
   update(f: number, cam: THREE.PerspectiveCamera) {
     const i = shotAt(f), front = SHOTS[i].view === "front", x = manX(f), t = f / FPS;
     U.uTime.value = t + 10; U.uHit.value = f >= SPLASH_AT ? (f - SPLASH_AT + 0.5) / FPS : -1;

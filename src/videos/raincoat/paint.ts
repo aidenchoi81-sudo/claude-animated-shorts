@@ -88,7 +88,7 @@ export const facade = (col: string, floors: number, seed: number) => {
       const c = r() < 0.75 ? ["#ffd27a", "#f0913f"] : ["#bfe6ff", "#6ea6e0"], gr = ge.createLinearGradient(0, y, 0, y + wh); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]);
       ge.fillStyle = gr; ge.fillRect(x, y, ww, wh);
       ge.fillStyle = "rgba(150,60,40,.55)"; const cw = 18 + r() * 24; ge.fillRect(x, y, cw, wh); ge.fillRect(x + ww - cw, y, cw, wh);
-      if (r() < 0.4) { ge.fillStyle = "#3a2430"; ge.beginPath(); ge.ellipse(x + 58, y + 122, 20, 20, 0, 0, 7); ge.fill(); ge.fillRect(x + 34, y + 144, 48, 60); }
+      if (r() < 0.4) { ge.fillStyle = "#3a2430"; ge.beginPath(); ge.ellipse(x + 58, y + 122, 20, 20, 0, 0, 7); ge.fill(); ge.fillRect(x + 34, y + 144, 48, wh - 144); }
     } else { ga.fillStyle = "rgba(130,160,255,.28)"; ga.beginPath(); ga.moveTo(x + 20, y); ga.lineTo(x + 56, y); ga.lineTo(x + 20, y + 120); ga.lineTo(x, y + 120); ga.lineTo(x, y + 60); ga.fill(); }
     for (const g of [ga, ge]) { g.fillStyle = g === ga ? "#d8d2cc" : "#000"; g.fillRect(x, y + wh / 2 - 5, ww, 10); g.fillRect(x + ww / 2 - 4, y, 8, wh); }
     ga.strokeStyle = INK; ga.lineWidth = 5; ga.strokeRect(x, y, ww, wh);

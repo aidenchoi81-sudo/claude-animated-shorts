@@ -46,7 +46,7 @@ def step(wet, seed):
     q = rng(seed); n = ns(0.22)
     heel = np.sin(2 * np.pi * (78 * tt(0.22) + 26 * 0.02 * (1 - np.exp(-tt(0.22) / 0.02)))) * env(n, 0.002, 0.035)
     slap = bp(q.standard_normal(n), 500, 2600) * env(n, 0.001, 0.018)
-    squish = np.roll(bp(q.standard_normal(n), 1200, 5200) * env(n, 0.02, 0.05), ns(0.018))
+    squish = np.pad(bp(q.standard_normal(n), 1200, 5200) * env(n, 0.02, 0.05), (ns(0.018), 0))[:n]
     return 0.55 * heel + 0.4 * slap + wet * 0.22 * squish
 
 
@@ -81,7 +81,7 @@ def key(midi, t0, dur, g, p=0.0):
 
 beat = CYCLE / 2 / FPS  # one beat per footstep
 t0 = (SPLASH % (CYCLE / 2)) / FPS
-# 13 beats lead to the splash; Dm9 | Bbmaj7 | Gm9 | (rest) | Fmaj9 on the splash
+# 13 beats lead to the splash; Dm9 | Bbmaj7 | Gm(add9) | (rest) | Fadd9 on the splash
 for b, notes in [(0, (50, 60, 64, 65)), (4, (46, 57, 62, 65)), (8, (43, 58, 62, 69)), (13, (41, 57, 60, 67)), (17, (46, 58, 62, 69))]:
     for i, m_ in enumerate(notes): key(m_, t0 + b * beat + 0.012 * i, 4.2 * beat, 0.10 if i else 0.15, -0.2 + 0.13 * i)
 for b, m_ in [(1, 69), (2, 72), (3, 69), (5, 74), (6, 72), (7, 69), (9, 70), (10, 69), (11, 65), (14, 72), (14.5, 74), (15, 77), (16, 79), (17, 81), (18, 77)]:

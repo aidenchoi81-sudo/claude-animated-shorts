@@ -57,7 +57,7 @@ void main() {
   vec3 l = mix(vec3(0.13, 0.17, 0.42), vec3(0.34, 0.46, 0.95), 0.5 + 0.5 * N.y);
   l += vec3(0.26, 0.34, 0.66) * smoothstep(0.0, 0.2, dot(N, normalize(vec3(0.55, 0.5, 0.65))));
   l += lampLight(vP, N);
-  float near = exp(-abs(vP.z + 3.0) * 0.45) * smoothstep(5.5, 1.5, vP.y);
+  float near = exp(-abs(vP.z + 3.0) * 0.45) * (1.0 - smoothstep(1.5, 5.5, vP.y));
   l += shopGlow(vP.x) * near * (0.3 + 0.9 * max(-N.z, 0.0) + 0.35 * max(-N.y, 0.0));
   vec3 c = a * l;
   #ifdef EMAP
@@ -132,7 +132,7 @@ void main() {
   float graze = 1.0 - clamp(normalize(cameraPosition - vP).y, 0.0, 1.0), k = mix(0.26, 0.5, pow(graze, 2.0));
   k = mix(k, mix(0.6, 0.86, graze), pud) * (1.0 - 0.6 * ink);
   c = mix(c, R * mix(vec3(0.86, 0.9, 1.0), vec3(0.92, 0.95, 1.0), pud), k);
-  c += vec3(0.55, 0.7, 1.0) * rr.z * mix(0.16, 0.42, pud) * smoothstep(16.0, 3.0, vD);
+  c += vec3(0.55, 0.7, 1.0) * rr.z * mix(0.16, 0.42, pud) * (1.0 - smoothstep(3.0, 16.0, vD));
   c = mix(c, vec3(0.02, 0.02, 0.05), rim * 0.75);
   gl_FragColor = vec4(fogged(c, vD), 1.0);
 }`,
@@ -162,7 +162,7 @@ void main() {
   vec3 d = normalize(vel), top = c - d * (0.24 + 0.22 * position.z) * position.y;
   vec4 mv = viewMatrix * vec4(top, 1.0); vec3 vd = mat3(viewMatrix) * d; vec2 s = normalize(vec2(-vd.y, vd.x));
   float z = -mv.z; mv.xy += s * position.x * (0.0016 + 0.00075 * z); 
-  vA = smoothstep(0.9, 2.2, z) * smoothstep(9.0, 5.0, z) * (0.35 + 0.65 * position.z) * step(0.0, top.y); vB = position.y;
+  vA = smoothstep(0.9, 2.2, z) * (1.0 - smoothstep(5.0, 9.0, z)) * (0.35 + 0.65 * position.z) * step(0.0, top.y); vB = position.y;
   gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `varying float vA; varying float vB; void main() { gl_FragColor = vec4(vec3(0.50, 0.66, 1.0) * vA * 0.62 * (1.0 - 0.7 * vB), 1.0); }`,

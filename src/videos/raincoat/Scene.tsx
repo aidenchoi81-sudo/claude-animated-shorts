@@ -2,7 +2,7 @@
 // Post chain as in templates/bridge: world ink -> lens blur -> bloom + neutral tone map + grade.
 // Render: npm run render -- src/index.ts RaincoatWalk out/raincoat/picture.mp4 --crf 16 --muted --timeout 240000
 //         python src/videos/raincoat/sound.py out/raincoat/picture.mp4 out/raincoat/final.mp4
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, getInputProps, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -34,6 +34,7 @@ const Inner: React.FC = () => {
     tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
     grade: new GradeEffect({ ky: [0, 0.095, 0.26, 0.54, 0.79, 0.925, 1], sat: [1.05, 1.1, 1.08], tintS: [0.02, 0], tintM: [0, 0], tintH: [-0.006, 0.003], vig: [0.26, 0.42] }),
   }), [cam, scene]);
+  useEffect(() => () => { street.dispose(); fx.ink.dispose(); fx.lens.dispose(); fx.bloom.dispose(); fx.tone.dispose(); fx.grade.dispose(); }, [street, fx]);
   const post = useMemo(() => (
     <EffectComposer multisampling={4}>
       <primitive object={fx.ink} dispose={null} />
