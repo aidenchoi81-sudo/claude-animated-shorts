@@ -1,6 +1,6 @@
 # What if Napoleon found a yart?
 
-A silly one: under 60 s, vertical, no music (Aiden adds his own). "Yart" is a weed pen, and Napoleon is high for most of it. N is the narrator, B is Bonaparte, G is his British guard. The last line leads back into the first, so the Short loops.
+A silly one: under 60 s, vertical, no music. "Yart" is a weed pen, and Napoleon is high for most of it. N is the narrator, B is Bonaparte (deep French accent, deadly serious), G is his British guard. The last line leads back into the first, so the Short loops.
 
 1. N: What if Napoleon found a yart?
 2. N: It's 1815. He's lost Waterloo, and the British have dumped him on the most boring rock in the Atlantic.
