@@ -1,5 +1,5 @@
 # Side-by-side review sheet: row 1 = our frames, row 2 = reference frames, all scaled to the same height.
-# Usage: python scripts/sbs_sheet.py out.jpg --ours a.jpg b.jpg ... --ref r1.jpg r2.jpg ... [--h 640]
+# Usage: python templates/scripts/sbs_sheet.py out.jpg --ours a.jpg b.jpg ... --ref r1.jpg r2.jpg ... [--h 640]
 import sys
 from PIL import Image
 
