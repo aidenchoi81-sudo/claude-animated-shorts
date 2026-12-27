@@ -1,7 +1,7 @@
 """Voice + synthesized effects + an original sneaky pizzicato score for the spy-tree short, muxed onto the picture.
 Usage: python src/videos/spytree/sound.py out/spytree/picture.mp4 out/spytree/final.mp4
-Hit frames repeat story.ts: change both together. voice.flac / voice.json: made with the open Kokoro-82M model
-(Apache 2.0), voice bm_george, speed 1.24, one clip per line."""
+Hit frames repeat story.ts: change both together. voice.flac / voice.json: vidIQ stock
+voice "Adam", one clip per line, all at 1.15x speed so they fit the picture."""
 import json, os, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
