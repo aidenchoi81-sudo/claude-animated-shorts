@@ -1,6 +1,6 @@
 """Voices for the Napoleon short: one take per script line, joined with set pauses, then aligned to word times.
 Usage: python make_voice.py [--takes]   (needs ffmpeg; pip install kokoro-onnx pocketsphinx soundfile scipy)
-The narrator is lines/NN.mp3, the vidIQ stock voice "Adam" (14 credits for all of it). Bonaparte and the guard are lines/NN.wav.
+The narrator is lines/NN.mp3 (if both exist the mp3 wins, so delete it to use a wav), the vidIQ stock voice "Adam" (14 credits for all of it). Bonaparte and the guard are lines/NN.wav.
 --takes records every line without an mp3 with the free Kokoro voices (KOKORO = folder with kokoro-v1.0.onnx and voices-v1.0.bin).
 To swap a voice, put your own take at lines/NN.wav or lines/NN.mp3 and run it again without --takes.
 Writes voice.wav (48 kHz mono) and voice.json ({length, lines: [{s, e, text, who}], words: [{w, s, e, line}]}, seconds)."""
