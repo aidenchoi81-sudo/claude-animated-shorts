@@ -16,7 +16,7 @@ const SH_FELT: C3 = [0.62, 0.62, 0.7];
 export type Build = "adult" | "stout" | "kid";
 export type Outfit = {
   jacket: string; pants: string; boots: string; hat?: string | null; belt?: string | null; buttons?: string; rifle?: boolean;
-  sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
+  sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; /** lower edge of `hair`, in head heights from the crown (0.42) */ hairline?: number; dress?: string;
   build?: Build;
 };
 export type P2 = [number, number];
@@ -378,7 +378,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
       p.ell(tx, ty, 7 * u, 7 * u, "#2b7a4b", 2.5 * u); // green tuft
     }
   } else if (o.hat === "cap" || o.hat === "hair") {
-    const cut = crown + (o.hat === "cap" ? 0.3 : 0.42) * HH;
+    const cut = crown + (o.hat === "cap" ? 0.3 : o.hairline ?? 0.42) * HH;
     const keep = (x: number, y: number) => y < cut || (side && o.hat === "hair" && x < cx - 6 * u && y < hc + 0.42 * H.b);
     // start the arc at the first kept point after a dropped one, so the kept run is contiguous and the cut closes it
     const n = hp.length, startIdx = Math.max(0, hp.findIndex(([x, y], i) => keep(x, y) && !keep(hp[(i + n - 1) % n][0], hp[(i + n - 1) % n][1])));
@@ -404,6 +404,30 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
         p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
       }
     }
+  } else if (o.hat === "beanie" || o.hat === "nightcap" || o.hat === "helmet") {
+    // knitted cap / night cap / steel helmet: the crown of the head, grown a little, on a rolled or flared rim
+    const cut = crown + (o.hat === "helmet" ? 0.34 : 0.3) * HH, grow = o.hat === "helmet" ? 1.1 : 1.05, col = o.cap!;
+    const top = hp.filter(([, y]) => y < cut).sort((m, n) => m[0] - n[0]).map(([x, y]) => [cx + (x - cx) * grow, hc + (y - hc) * grow] as P2);
+    if (top.length < 3) return;
+    if (o.hat === "nightcap") {
+      const s = facing || 1, tip: P2 = [cx + s * 62 * u, crown + 0.2 * HH];
+      const cone = R([[cx - 40 * u, cut], ...curve([cx - s * 38 * u, crown + 0.06 * HH], [cx + s * 14 * u, crown - 0.32 * HH], tip, 10), [cx + s * 40 * u, cut]]);
+      p.shadedFill(cone, col, mul(col, SH_CLOTH), light, H.a); p.poly(cone, null, ow);
+      const [tx, ty] = R([tip])[0]; p.ell(tx, ty, 9 * u, 9 * u, "#f7f1e1", ow * 0.8);
+    }
+    p.shadedFill(top, col, mul(col, SH_FELT), light, H.a, 0.35); p.poly(top, null, ow);
+    if (o.hat === "helmet") p.poly(R([[cx - 60 * u, cut + 5 * u], [cx - 50 * u, cut - 7 * u], [cx + 50 * u, cut - 7 * u], [cx + 60 * u, cut + 5 * u]]), shade(col, 0.85), ow);
+    else p.band(R([[cx - 46 * u, cut - 2 * u], [cx, cut + 2.5 * u], [cx + 46 * u, cut - 2 * u]]), o.hat === "nightcap" ? "#f7f1e1" : mul(col, [1.35, 1.35, 1.3]), 11 * u, ow * 0.7, "round");
+  } else if (o.hat === "peaked") {
+    // naval / merchant officer's cap: wide soft top, dark band with a gold badge, black peak
+    const col = o.cap ?? "#f4f1ea", yb = crown + 0.27 * HH, f = facing || (side ? 1 : 0);
+    const lid2 = R([[cx - 44 * u, yb - 12 * u], ...curve([cx - 60 * u, yb - 27 * u], [cx + f * 4 * u, yb - 50 * u], [cx + 60 * u, yb - 27 * u], 14), [cx + 44 * u, yb - 12 * u]]);
+    p.shadedFill(lid2, col, mul(col, SH_CLOTH), light, 60 * u, 0.4); p.poly(lid2, null, ow);
+    p.band(R([[cx - 44 * u, yb - 6 * u], [cx, yb - 2 * u], [cx + 44 * u, yb - 6 * u]]), "#1d2030", 13 * u, ow * 0.7);
+    const [bx, by] = R([[cx + f * (side ? 30 : 6) * u, yb - 7 * u]])[0];
+    p.ell(bx, by, 7 * u, 7 * u, "#e8c45a", 2 * u);
+    if (side) p.poly(R([[cx + 32 * u, yb], [cx + 66 * u, yb + 9 * u], [cx + 32 * u, yb + 8 * u]]), "#16171b", 2.5 * u);
+    else { const [px, py] = R([[cx + f * 5 * u, yb + 3 * u]])[0]; p.ell(px, py, 35 * u, 0.07 * HH, "#16171b", 2.5 * u, 0, 180, (a * 180) / Math.PI); }
   } else if (o.hat === "tophat") {
     const yb = crown + 0.22 * HH, ht = 0.8 * HH, wb = 0.31 * W, wt = 0.33 * W, col = "#2e2a36";
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
@@ -437,6 +461,10 @@ export type FrontOpts = {
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
+  /** free arm pose: hand positions [screen left, screen right] as [x in u from the body centre, y in head heights below the chin] */
+  hands?: [P2, P2];
+  /** draws whatever the free hands hold, in front of the body (called with the hand points and u) */
+  held?: (p: Pen, left: P2, right: P2, u: number) => void;
 };
 
 const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
@@ -512,6 +540,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const arms: Arm[] = [];
   if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
+  else if (opts.hands) opts.hands.forEach(([hx, hy], i) => {
+    const side = i ? 1 : -1, S = sh(side), E: P2 = [tcx + hx * u, chin + hy * HH], up = hy < 0.35;
+    arms.push({ pts: [S, [(S[0] + E[0]) / 2 + side * (up ? 14 : 9) * u, (S[1] + E[1]) / 2 + (up ? 0.12 : 0.06) * HH], E], front: true });
+  });
   else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
@@ -570,7 +602,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.inkRing(tp, ow, thick);
   }
   // in front of the body: hands holding props
-  for (const a of arms) if (a.front) {
+  const over = !!opts.hands && opts.hands.some(([, y]) => y < 0.2); // raised hands go in front of the head, so they are drawn last
+  for (const a of arms) if (a.front && !over) {
     drawArm(a);
     const [hx, hy] = a.pts[2];
     if (prop === "icecream") {
@@ -585,6 +618,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.dot(hx, hy, 5.5 * u);
     }
   }
+  if (opts.hands && opts.held && !over) opts.held(p, arms[0].pts[2], arms[1].pts[2], u);
   if (prop === "shako") { // carried by the left hand
     const [hx, hy] = arms[0].pts[2];
     p.poly([[hx - 14 * u, hy + 3 * u], [hx + 14 * u, hy + 3 * u], [hx + 16 * u, hy + 30 * u], [hx - 16 * u, hy + 30 * u]], "#3a3d47", 2.2 * u);
@@ -599,8 +633,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
-  const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
+  const brim = !!o.hat && (o.hat !== "hair" || !!opts.hands) && o.hat !== "bonnet" && o.hat !== "cap";
   faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout");
+  p.rot = A ? [rad(A), 300, hipY] : null;
+  if (over) { arms.forEach(drawArm); opts.held?.(p, arms[0].pts[2], arms[1].pts[2], u); }
   p.rot = null;
 };
 
