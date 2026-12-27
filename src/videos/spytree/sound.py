@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "templates", "audio"))
 from scipy.signal import resample_poly
 from dsp import SR, ns, tt, rng, lp, hp, bp, peq, pan, st, place, make_ir, convolve_st, integrated, true_peak, norm_to, write_wav, momentary_max, dbg
-from instruments import pluck, vibes, timpani, snare, snare_roll, pad, cymbal, brush, m2f, musicbox
+from instruments import pluck, vibes, timpani, snare, pad, cymbal, brush, m2f, musicbox
 from sfx_gen import creak, clink, whoosh, timber_tear, wood_crack, oof, bird_chirps, crickets, breeze, hammer_hit, boot, push_thump
 
 FPS, TOTAL = 30, 1305
@@ -78,54 +78,48 @@ for f, p in ((1150, 0), (1153, -.35), (1160, .35), (1171, 0)): add(pop(700 if p 
 for i, f in enumerate((1251, 1265)): add(pop(380 + 90 * i, 0.16), f, -26, -0.4 + 0.8 * i)
 fx += 0.12 * convolve_st(fx, make_ir(1.1, 3))[:, :N]
 
-# ---- music: D minor, 112 bpm, eighth-note pizzicato with holes for the jokes ----
-mu = np.zeros((2, N)); B = 60 / 112
-def note(m, t, g=0.6, d=0.8, p=0.0, fn=pluck): place(mu, pan(fn(m2f(m), g, r, d), p), t, 1.0)
-def groove(t0, t1, bars, mel=None, vel=0.55):
-    """bass on 1 and 3, off-beat chord plucks, optional tune (beat, midi)"""
-    k = 0
-    while t0 + k * B / 2 < t1 - 0.05:
-        t = t0 + k * B / 2; root, ch = bars[(k // 8) % len(bars)]; s = k % 8
-        if s in (0, 4): note(root if s == 0 else root + 7 - 12 * (root > 40), t, vel * 1.15, 0.9)
-        elif s % 2 == 0 or s == 7: [note(m, t + 0.006 * i, vel * 0.42, 0.35, -0.25 + 0.25 * i) for i, m in enumerate(ch)]
-        if s in (2, 6): place(mu, pan(brush(0.3, r, 0.2), 0.3), t, 0.25)
-        k += 1
-    for b, m in mel or []:
-        if t0 + b * B < t1 - 0.1: note(m, t0 + b * B, vel * 0.95, 0.7, 0.2); place(mu, pan(vibes(m2f(m), 0.22, r, 1.0), 0.25), t0 + b * B)
-Dm, Gm, A7, Bb = (38, (57, 62, 65)), (43, (58, 62, 67)), (45, (57, 61, 67)), (46, (58, 62, 65))
-tune = [(0, 74), (0.5, 77), (1, 76), (1.5, 74), (2.5, 69), (4, 70), (4.5, 74), (5, 73), (5.5, 70), (6.5, 69), (8, 74), (8.5, 77), (9, 81), (9.5, 80), (10, 81), (11, 77), (12, 76), (12.5, 73), (13, 69)]
-groove(0.0, F(104), [Dm, A7], [(0, 74), (0.5, 73), (1, 74), (2, 69), (3, 65), (4, 64)])
-groove(F(107), F(243), [Dm, Gm, A7], tune[:11])
-groove(F(281), F(408), [Bb, Gm, A7], [(0, 74), (1, 77), (2, 82), (3, 81), (4, 79), (4.5, 77), (5, 74), (6, 73)])
-note(33, F(411), 0.9, 1.6); note(32, F(429), 0.8, 1.4)
-groove(F(446), F(655), [Dm, Gm, Bb, A7], tune, 0.6)
-for i, m in enumerate((62, 61, 60, 59)): note(m, F(664) + i * 0.14, 0.75, 0.5)
-place(mu, pad([m2f(m) for m in (50, 57, 65)], F(120), 0.35, r), F(700), 0.5)
-groove(F(700), F(824), [Dm, Bb], [(0, 74), (1.5, 73), (2, 74), (4, 77), (5.5, 76), (6, 74)], 0.42)
-place(mu, pad([m2f(m) for m in (38, 45, 50, 53)], F(200), 0.5, r), F(832), 0.7)
-t = F(862); k = 0
-while t < F(1030):  # night work: drums under a rising bass
-    root = [38, 38, 41, 43, 45, 46][min(5, int((t - F(862)) / 0.95))]
-    if k % 4 == 0: place(mu, st(timpani(m2f(root), 0.7, r, 1.2)), t, 0.8)
-    note(root + 12, t, 0.6, 0.3, -0.2); note(root + (19 if k % 2 else 24), t, 0.35, 0.25, 0.25)
-    if k % 2: place(mu, pan(snare(0.28, r), 0.15), t, 0.5)
-    t += B / 2; k += 1
-for q, a in snare_roll(F(1000), F(1033), 0.1, 0.5, r): place(mu, pan(snare(a, r, buzz=True), 0.1), q, 0.5)
-place(mu, st(cymbal(0.45, r)), F(THUD), 0.4)
-place(mu, pad([m2f(m) for m in (50, 57, 62, 66)], F(70), 0.45, r), F(1046), 0.8)
-for i, m in enumerate((62, 66, 69, 74, 78, 81)): place(mu, pan(musicbox(m2f(m), 0.4, r), 0.1 * i - 0.3), F(1050) + i * B / 2, 0.7)
-place(mu, pad([m2f(m) for m in (38, 44, 50)], F(62), 0.4, r, trem=lambda q: 0.6 + 0.4 * np.sin(2 * np.pi * 7 * q)), F(1116), 0.7)
-for f, m in ((1140, 80), (1153, 74), (1160, 75)): note(m, F(f), 0.7, 0.6)
-groove(F(1181), F(1290), [Dm, A7], tune[:9])
-mu = lp(mu, 9000); mu += 0.2 * convolve_st(mu, make_ir(1.4, 5))[:, :N]
-mu = norm_to(mu, -24.5, "integrated")
-lev = np.sqrt(np.maximum(lp(np.abs(voice[0]), 3, 1), 0)); duck = 1 - 0.45 * np.clip(lev / 0.22, 0, 1)
+# ---- music: one unbroken piece in D minor on a single 118 bpm grid ----
+# Bar lines sit at T0 + k * BAR, so bar 14 starts with the guns and bar 17 with the sunrise. The pulse, the bass and
+# the sustained strings run from the first frame to the last chord; scenes only add or change colour on top.
+mu = np.zeros((2, N)); B = 60 / 118; BAR = 4 * B; T0 = F(862) - 14 * BAR
+def note(m, t, g=0.6, d=0.8, p=0.0, gain=1.0): place(mu, pan(pluck(m2f(m), g, r, d), p), t, gain)
+Dm, Gm, A7, Bb, FM, D, G = (38, (57, 62, 65)), (43, (58, 62, 67)), (45, (57, 61, 67)), (46, (58, 62, 65)), (41, (57, 60, 65)), (38, (57, 62, 66)), (43, (59, 62, 67))
+#        pickup | hook     | trenches        | willow    | sketch, workshop     | problem, enemy | night      | sunrise | eyes, choice
+CHORDS = [A7,     Dm, A7,    Dm, Gm, A7, Dm,   Bb, Gm,     A7, Dm, FM, Bb,        Gm, A7,          Dm, Bb, A7,  D, G,     Dm, A7, Dm]
+bar = lambda k: T0 + k * BAR
+for i, (root, ch) in enumerate(CHORDS):
+    k = i - 1; last = k == 21; night = 14 <= k < 17; sun = 17 <= k < 19
+    # strings: each chord fades in while the one before fades out, so the bed never drops
+    place(mu, pad([m2f(m) for m in (root + 12, *ch)], BAR + (0.1 if not last else 0.6), 0.42, r, att=0.35, rel=0.55), bar(k) - 0.18, 0.62)
+    if last: note(38, bar(k), 0.8, 1.6); note(26, bar(k), 0.7, 1.6); [note(m, bar(k) + 0.012 * j, 0.45, 1.4, -0.2 + 0.2 * j) for j, m in enumerate(ch)]; break
+    for e in range(8):  # eighth notes, every bar the same pulse
+        t = bar(k) + e * B / 2
+        if e in (0, 4): note(root if e == 0 else root + (7 if root < 41 else -5), t, 0.66, 1.1)
+        elif e % 2 == 0: [note(m, t + 0.006 * j, 0.27, 0.6, -0.25 + 0.25 * j) for j, m in enumerate(ch)]
+        else: note(ch[(e // 2) % 3] + 12, t, 0.2, 0.5, 0.3 if e % 4 == 1 else -0.3)
+        if e % 2 == 0: place(mu, pan(brush(0.28, r, 0.2), 0.3), t, 0.25)
+        if night:  # drums join the same pulse
+            if e in (0, 3, 6): place(mu, st(timpani(m2f(38 if root != 45 else 45), 0.5, r, 1.2)), t, 0.55)
+            if e % 2: place(mu, pan(snare(0.24, r), 0.15), t, 0.4)
+        if sun: place(mu, pan(musicbox(m2f(ch[(e * 2) % 3] + 12 * (1 + (e % 4 > 1))), 0.3, r), 0.25 - 0.07 * e), t, 0.5)
+# one tune over the whole piece: (bar, beat, midi, length in beats)
+TUNE = [(0, 0, 74, 1.5), (0, 1.5, 73, .5), (0, 2, 74, 1), (0, 3, 69, 1), (1, 0, 67, 1.5), (1, 1.5, 69, .5), (1, 2, 73, 2), (2, 0, 74, 1), (2, 1, 77, 1), (2, 2, 76, 1), (2, 3, 74, 1),
+        (3, 0, 70, 1.5), (3, 1.5, 72, .5), (3, 2, 74, 2), (4, 0, 73, 1), (4, 1, 76, 1), (4, 2, 69, 2), (5, 0, 74, 1.5), (5, 1.5, 76, .5), (5, 2, 77, 1), (5, 3, 76, 1),
+        (6, 0, 74, 1), (6, 1, 77, 1), (6, 2, 82, 2), (7, 0, 79, 1.5), (7, 1.5, 77, .5), (7, 2, 74, 2), (8, 0, 76, 1), (8, 1, 73, 1), (8, 2, 69, 2), (9, 0, 74, 1), (9, 1, 77, 1), (9, 2, 81, 1), (9, 3, 77, 1),
+        (10, 0, 84, 1.5), (10, 1.5, 81, .5), (10, 2, 77, 2), (11, 0, 82, 1), (11, 1, 81, 1), (11, 2, 77, 2), (12, 0, 74, 1.5), (12, 1.5, 72, .5), (12, 2, 70, 2), (13, 0, 69, 1), (13, 1, 73, 1), (13, 2, 76, 2),
+        (14, 0, 74, 2), (14, 2, 69, 2), (15, 0, 77, 2), (15, 2, 74, 2), (16, 0, 76, 2), (16, 2, 73, 2), (17, 0, 78, 1), (17, 1, 81, 1), (17, 2, 78, 1), (17, 3, 74, 1), (18, 0, 79, 1.5), (18, 1.5, 78, .5), (18, 2, 74, 2),
+        (19, 0, 74, 1.5), (19, 1.5, 73, .5), (19, 2, 74, 1), (19, 3, 77, 1), (20, 0, 76, 1.5), (20, 1.5, 74, .5), (20, 2, 73, 2), (21, 0, 74, 2)]
+for k, b, m, d in TUNE: note(m, bar(k) + b * B, 0.5, 0.5 + 0.4 * d, 0.2); place(mu, pan(vibes(m2f(m), 0.2, r, 0.8 + B * d), 0.22), bar(k) + b * B)
+place(mu, st(cymbal(0.3, r)), bar(17), 0.3)
+mu = lp(mu, 9000); mu += 0.25 * convolve_st(mu, make_ir(1.8, 5))[:, :N]
+lev = np.sqrt(np.mean(mu ** 2, axis=0)); slow = np.sqrt(np.maximum(lp(lev ** 2, 0.35, 1), 1e-9)); mu *= (np.median(slow) / np.maximum(slow, 0.3 * np.median(slow))) ** 0.7  # even level from scene to scene
+mu = norm_to(mu, -28, "integrated"); duck = 1.0  # steady under the voice: no dipping between lines
 
 out = voice + fx * dbg(-1) + mu * duck
 t = np.arange(N) / SR; out *= np.minimum(1, t / 0.01) * np.minimum(1, (DUR - t) / 0.12)
 out = norm_to(out, -14, "integrated")
 C = dbg(-1.8); a = np.abs(out); out = np.where(a > 0.6, np.sign(out) * (0.6 + (C - 0.6) * np.tanh((a - 0.6) / (C - 0.6))), out)
 print("LUFS %.1f  true peak %.1f dB  voice over music %.1f dB  voice over effects %.1f dB" % (integrated(out), true_peak(out), integrated(voice) - integrated(mu * duck), integrated(voice) - integrated(fx)))
-pic, final = sys.argv[1:3]; wav = os.path.splitext(final)[0] + ".wav"; write_wav(wav, out)
+pic, final = sys.argv[1:3]; wav = os.path.splitext(final)[0] + ".wav"; write_wav(wav, out); write_wav(wav[:-4] + "_music.wav", mu)
 if os.path.exists(pic):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", pic, "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", final], check=True)
