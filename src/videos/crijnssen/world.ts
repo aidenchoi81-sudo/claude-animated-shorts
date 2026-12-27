@@ -31,7 +31,7 @@ const pop = (x: number) => { const u = clamp01(x); return u <= 0 ? 0 : 1 + 1.6 *
 
 export class World {
   root = new THREE.Group(); camera = new THREE.PerspectiveCamera(36, 1, 0.2, 1500); view: Cam = { pos: [0, 5, 20], look: [0, 2, 0], fov: 36, roll: 0, blur: 0 };
-  t = 0; tint = "#ffffff"; private sky: THREE.Mesh; private water: THREE.Mesh; private clouds: THREE.Mesh[] = []; private moonM = M.moon();
+  t = 0; tint = "#ffffff"; /** raises the clouds, for high cameras that would see them in front of the sea */ cloudLift = 0; private sky: THREE.Mesh; private water: THREE.Mesh; private clouds: THREE.Mesh[] = []; private moonM = M.moon();
   private sets = new Map<string, THREE.Object3D>(); private boats = new Map<string, M.Boat>(); private planes: M.Plane[] = []; private nPlanes = 0; private eng: ReturnType<typeof M.engineRoom> | null = null; private chartM: M.Chart | null = null;
   private cards: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = []; private list: Card[] = []; private texs = new Map<string, Tex>(); private free: Tex[] = []; private n = 0; private flats: THREE.Object3D[] = [];
   private mirror = new THREE.PerspectiveCamera(); private rt: THREE.WebGLRenderTarget; private wet = false; private skyOn = false; private look: Look = blend("day", "day", 0); private empty: THREE.CanvasTexture;
@@ -55,8 +55,10 @@ export class World {
   lights(l: { at: V3; col: string; reach: number; k?: number }[]) { setLights(l); }
   flash(k: number) { U.uFlash.value.set(1.6, 1.0, 0.5).multiplyScalar(k); }
   moon(dir: V3, s = 110) { this.moonM.visible = true; this.moonM.userData = { d: new THREE.Vector3(...dir).normalize(), s }; }
-  put(name: SetName, at: V3 = [0, 0, 0], yaw = 0, o: { s?: number; roll?: number; pitch?: number } = {}) {
-    let m = this.sets.get(name); if (!m) { m = SETS[name](); this.sets.set(name, m); this.root.add(m); }
+  put(name: SetName, at: V3 = [0, 0, 0], yaw = 0, o: { s?: number; roll?: number; pitch?: number } = {}) { return this.thing(name, SETS[name], at, yaw, o); }
+  /** same as put(), for a model that belongs to one video; `make` runs once per name */
+  thing(name: string, make: () => THREE.Object3D, at: V3 = [0, 0, 0], yaw = 0, o: { s?: number; roll?: number; pitch?: number } = {}) {
+    let m = this.sets.get(name); if (!m) { m = make(); this.sets.set(name, m); this.root.add(m); }
     m.visible = true; m.position.set(...at); m.rotation.set(o.roll ?? 0, yaw, o.pitch ?? 0, "YXZ"); m.scale.setScalar(o.s ?? 1); m.updateMatrixWorld(true); return m;
   }
   /** cover 0..1: how much greenery is tied on; paint 0..1: how far the camouflage paint has got from the bow; wake 0..1 */
@@ -89,7 +91,7 @@ export class World {
     cam.aspect = this.aspect; cam.position.set(...c.pos); cam.up.set(0, 1, 0); cam.lookAt(...c.look); cam.rotateZ((c.roll * Math.PI) / 180); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     this.sky.visible = this.skyOn; this.sky.position.copy(cam.position); this.water.visible = this.wet; this.water.position.set(cam.position.x, 0, cam.position.z);
     if (this.moonM.visible) { const { d, s } = this.moonM.userData as { d: THREE.Vector3; s: number }; this.moonM.position.copy(cam.position).addScaledVector(d, 700); this.moonM.scale.setScalar(s); this.moonM.lookAt(cam.position); }
-    this.clouds.forEach((m, i) => { m.visible = this.skyOn && L.cloudA > 0; const a = (i / 9) * Math.PI * 2 + 0.35, d = 640; m.position.set(cam.position.x + Math.cos(a) * d + ((t * 1.5) % 200), 95 + (i % 3) * 60, cam.position.z + Math.sin(a) * d); const w = 190 + (i % 4) * 55; m.scale.set(w, w, 1); m.lookAt(cam.position.x, m.position.y, cam.position.z); const q = m.material as THREE.MeshBasicMaterial; q.color.set(L.cloud); q.opacity = L.cloudA; });
+    this.clouds.forEach((m, i) => { m.visible = this.skyOn && L.cloudA > 0; const a = (i / 9) * Math.PI * 2 + 0.35, d = 640; m.position.set(cam.position.x + Math.cos(a) * d + ((t * 1.5) % 200), 95 + this.cloudLift + (i % 3) * 60, cam.position.z + Math.sin(a) * d); const w = 190 + (i % 4) * 55; m.scale.set(w, w, 1); m.lookAt(cam.position.x, m.position.y, cam.position.z); const q = m.material as THREE.MeshBasicMaterial; q.color.set(L.cloud); q.opacity = L.cloudA; });
     for (const [k, e] of this.texs) if (e.used < this.n - 1) { this.texs.delete(k); this.free.push(e); }
     while (this.free.length > 24) this.free.shift()!.tex.dispose();
     this.flats = []; const v = new THREE.Vector3();

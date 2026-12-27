@@ -2,13 +2,14 @@
 //   node render.mjs stills <short|long> <times or shot ids, comma separated> <out prefix> [scale]
 //   node render.mjs shots  <short|long>   writes voice/<name>_shots.json, the cut times sound.py reads
 //   node render.mjs video  <short|long> <out.mp4> [--fps 30] [--jobs 4] [--from s] [--to s] [--scale 1]
+// VIDEO_DIR picks another short built on this engine: a folder with its own page.ts and voice/ (default: this one).
 // Needs playwright (or set PLAYWRIGHT to its path) and ffmpeg. REMOTION_BROWSER picks the browser.
 import { createRequire } from "node:module";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import os from "node:os"; import { fileURLToPath } from "node:url";
-const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, "../../.."), esbuild = require("esbuild"), { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
+const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), DIR = path.resolve(process.env.VIDEO_DIR ?? HERE), ROOT = path.join(HERE, "../../.."), esbuild = require("esbuild"), { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
 const [mode, story, what, ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf("--" + k); return i < 0 ? d : Number(rest[i + 1]); };
-const js = esbuild.buildSync({ entryPoints: [path.join(HERE, "page.ts")], bundle: true, write: false, format: "iife", target: "chrome120", loader: { ".json": "json" }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error" }).outputFiles[0].text;
+const js = esbuild.buildSync({ entryPoints: [path.join(DIR, "page.ts")], bundle: true, write: false, format: "iife", target: "chrome120", loader: { ".json": "json" }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error" }).outputFiles[0].text;
 const server = http.createServer((q, r) => { if (q.url === "/p.js") { r.setHeader("content-type", "text/javascript"); r.end(js); } else if (q.url === "/Anton-Regular.ttf") r.end(fs.readFileSync(path.join(ROOT, "public/fonts/Anton-Regular.ttf"))); else { r.setHeader("content-type", "text/html"); r.end('<!doctype html><meta charset="utf-8"><body><script src="/p.js"></script>'); } });
 await new Promise((r) => server.listen(0, "127.0.0.1", r)); const url = `http://127.0.0.1:${server.address().port}/`;
 // MESA=1 draws with Mesa's llvmpipe (Linux: apt install libegl1 libegl-mesa0 libgles2), about twice as fast as Chrome's own SwiftShader
@@ -16,7 +17,7 @@ const mesa = process.env.MESA === "1", GL = mesa ? ["--use-gl=angle", "--use-ang
 if (mesa) Object.assign(process.env, { LIBGL_ALWAYS_SOFTWARE: "1", LP_NATIVE_VECTOR_WIDTH: "256", LP_NUM_THREADS: process.env.LP_NUM_THREADS ?? "1" });
 const open = async (scale) => { const b = await chromium.launch({ executablePath: process.env.REMOTION_BROWSER || undefined, args: [...GL, "--ignore-gpu-blocklist", "--no-proxy-server"] }), p = await b.newPage(); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) console.error(m.text().slice(0, 600)); }); p.on("pageerror", (e) => console.error(String(e).slice(0, 600))); await p.goto(url); const info = await p.evaluate(([n, s, a]) => window.start(n, s, a), [story, scale, Number(process.env.SAMPLES ?? 4)]); return { b, p, info }; };
 const shoot = async (p, T, q = 0.93) => Buffer.from(await p.evaluate(([t, k]) => window.frame(t, k), [T, q]), "base64");
-if (mode === "shots") { const { b, info } = await open(0.1); fs.writeFileSync(path.join(HERE, "voice", story + "_shots.json"), JSON.stringify(info.shots.map((x) => ({ ...x, a: +x.a.toFixed(3), b: +x.b.toFixed(3) })))); await b.close(); }
+if (mode === "shots") { const { b, info } = await open(0.1); fs.writeFileSync(path.join(DIR, "voice", story + "_shots.json"), JSON.stringify(info.shots.map((x) => ({ ...x, a: +x.a.toFixed(3), b: +x.b.toFixed(3) })))); await b.close(); }
 else if (mode === "stills") {
   const [prefix, scale] = rest, jobs = Math.min(4, what.split(",").length); let info; const list = [];
   const first = await open(Number(scale ?? 0.5)); info = first.info;
