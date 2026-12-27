@@ -16,7 +16,10 @@ OWN = {  # round 2 ownership (round 1: world also owned paint/build, post owned 
     "char": ["toon.ts", "cast.ts", "cardshade.ts"],
     "post": ["ink.ts", "Bridge.tsx", "lensblur.ts"],
 }
-which = sys.argv[1].split(",") if len(sys.argv) > 1 else list(OWN)
+which = [x.strip() for x in sys.argv[1].split(",")] if len(sys.argv) > 1 else list(OWN)
+unknown = [x for x in which if x not in OWN]
+if unknown:
+    sys.exit(f"unknown sandbox: {', '.join(unknown)} (choose from {', '.join(OWN)})")
 bak = os.path.join(ROOT, "backup", NAME + time.strftime("_%Y%m%d_%H%M%S"))
 shutil.copytree(MAIN, bak)
 print("backup ->", bak)
