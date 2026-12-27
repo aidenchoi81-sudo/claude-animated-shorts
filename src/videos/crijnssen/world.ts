@@ -9,6 +9,7 @@ import type { V3 } from "../postmaster/kit";
 import { waveFlag } from "../postmaster/ships";
 import { applyLook, blend, type Look, type Mood } from "./mats";
 import { setClock, type Card } from "./cast";
+import { art } from "./art";
 import * as M from "./models";
 
 const SETS = {
@@ -59,13 +60,13 @@ export class World {
     m.visible = true; m.position.set(...at); m.rotation.set(o.roll ?? 0, yaw, o.pitch ?? 0, "YXZ"); m.scale.setScalar(o.s ?? 1); m.updateMatrixWorld(true); return m;
   }
   /** cover 0..1: how much greenery is tied on; paint 0..1: how far the camouflage paint has got from the bow; wake 0..1 */
-  boat(name: BoatName, x: number, z: number, yaw = 0, o: { cover?: number; paint?: number; wake?: number; s?: number; y?: number; roll?: number; pitch?: number; calm?: boolean; dark?: number } = {}) {
+  boat(name: BoatName, x: number, z: number, yaw = 0, o: { cover?: number; paint?: number; wake?: number; s?: number; y?: number; roll?: number; pitch?: number; calm?: boolean; dark?: number; flag?: "british" } = {}) {
     let b = this.boats.get(name); if (!b) { b = BOATS[name](); this.boats.set(name, b); this.root.add(b.o); }
     const s = o.s ?? 1, k = o.calm ? 0.25 : 1, p = name.length * 1.7 + name.charCodeAt(0), t = this.t, cv = o.cover ?? 0; b.o.visible = true;
     b.o.position.set(x, (o.y ?? 0) + 0.09 * k * Math.sin(t * 1.15 + p) * s, z); b.o.rotation.set((o.roll ?? 0) + 0.017 * k * Math.sin(t * 0.85 + p), yaw, (o.pitch ?? 0) + 0.01 * k * Math.sin(t * 1.05 + p + 1), "YXZ"); b.o.scale.setScalar(s); b.o.updateMatrixWorld(true);
     for (const m of b.mats) { if (m.uniforms.uPaint) m.uniforms.uPaint.value = 17 - 35 * (o.paint ?? (cv > 0.5 ? 1 : 0)); m.uniforms.uTint.value.setScalar(1 - (o.dark ?? 0)); }
     for (const g of b.green) { const q = cv >= 1 ? 1 : pop((cv - g.at * 0.93) / 0.07); g.m.visible = q > 0; if (q > 0) { g.m.scale.setScalar(g.s * q); g.m.rotation.z = 0.02 * Math.sin(t * 1.6 + g.at * 40); } }
-    if (b.flag) { waveFlag(b.flag, t, p); b.flag.visible = cv < 0.9; }
+    if (b.flag) { waveFlag(b.flag, t, p); b.flag.visible = cv < 0.9; const m = (b.flag.material as THREE.ShaderMaterial).uniforms.map; b.flag.userData.own ??= m.value; m.value = o.flag ? art.flag(o.flag) : b.flag.userData.own; }
     const w = o.wake ?? 0, L = (M.SW.len * (name === "arashio" || name === "dutch" ? 1.35 : 1)); b.bow.visible = w > 0.02; b.bow.scale.set(L * 1.75, 1, 15); b.bow.position.x = L / 2 + 0.6 - (L * 1.75) / 2; (b.bow.material as THREE.MeshBasicMaterial).opacity = w; (b.foam.material as THREE.MeshBasicMaterial).color.set(this.look.water[2]); (b.bow.material as THREE.MeshBasicMaterial).color.set(this.look.water[2]);
     return b;
   }
