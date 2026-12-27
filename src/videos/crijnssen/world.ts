@@ -23,6 +23,8 @@ const BOATS = { cr: () => M.sweeper(1), ja: () => M.sweeper(2), ed: () => M.swee
 export type BoatName = keyof typeof BOATS;
 export type Cam = { pos: V3; look: V3; fov: number; roll: number; blur: number; focus?: V3 };
 type Tex = { tex: THREE.CanvasTexture; g: CanvasRenderingContext2D; size: string; used: number };
+/** the shared sea, without sun sparkle when seen from straight above, where it looked like litter */
+const sea = () => { const m = waterMat(); m.fragmentShader = m.fragmentShader.replace("dot(H, uKeyDir)) * 0.9", "dot(H, uKeyDir)) * 0.9 * (1.0 - smoothstep(0.85, 0.94, V.y))"); return m; };
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const pop = (x: number) => { const u = clamp01(x); return u <= 0 ? 0 : 1 + 1.6 * (u - 1) ** 3 + 0.6 * (u - 1) ** 2; };
 
@@ -37,7 +39,7 @@ export class World {
     const c = document.createElement("canvas"); c.width = c.height = 2; this.empty = new THREE.CanvasTexture(c);
     this.rt = aspect > 1 ? new THREE.WebGLRenderTarget(720, 405, { type: THREE.HalfFloatType }) : new THREE.WebGLRenderTarget(405, 720, { type: THREE.HalfFloatType });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), skyMat()); this.sky.layers.set(NOINK); this.sky.renderOrder = -1; this.sky.frustumCulled = false;
-    this.water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2), waterMat()); this.water.layers.set(NOINK); this.root.add(this.sky, this.water, this.moonM);
+    this.water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2), sea()); this.water.layers.set(NOINK); this.root.add(this.sky, this.water, this.moonM);
     for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ map: cloudHD(i % 4, CLOUD_DAY), transparent: true, depthWrite: false, fog: false })); m.layers.set(NOINK); m.renderOrder = -0.6; this.clouds.push(m); this.root.add(m); }
     U.uRefl.value = this.rt.texture; this.camera.layers.enable(NOINK);
   }
