@@ -13,7 +13,7 @@ from sound import boom, clink, gull_cry, limiter, splash
 
 VOICE, SHOTS = (json.load(open(os.path.join(HERE, "voice", f))) for f in ("voice.json", "nap_shots.json"))
 DUR, WORDS, LINES = VOICE["length"], VOICE["words"], VOICE["lines"]; N = ns(DUR); CUT = {s["id"]: s["a"] for s in SHOTS}; END = {s["id"]: s["b"] for s in SHOTS}
-W = lambda line, word: next(w["s"] for w in WORDS if w["line"] == line and w["w"].lower() == word)
+def W(line, word): return next((w["s"] for w in WORDS if w["line"] == line and w["w"].lower() == word), None) or sys.exit(f"sound.py: no word '{word}' in script line {line}")
 E = lambda line: LINES[line - 1]["e"]
 r = rng(12)
 

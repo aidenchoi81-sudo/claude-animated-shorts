@@ -41,7 +41,9 @@ def record():
 def load(i):
     path = next(q for q in (HERE / "lines" / f"{i:02d}.{x}" for x in ("mp3", "wav")) if q.exists())
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-af", f"atempo={MP3_SPEED if path.suffix == '.mp3' else 1}", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    a = np.frombuffer(raw, "<f4").astype(float); a = a / np.abs(a).max() * .89; loud = np.flatnonzero(np.abs(a) > .012); a = a[max(0, loud[0] - 960):loud[-1] + 2880]
+    a = np.frombuffer(raw, "<f4").astype(float)
+    if not a.any(): sys.exit(f"line {i}: {path.name} is empty or silent")
+    a = a / np.abs(a).max() * .89; loud = np.flatnonzero(np.abs(a) > .012); a = a[max(0, loud[0] - 960):loud[-1] + 2880]
     n = SR // 100; quiet = [np.abs(a[k:k + n]).max() < .012 for k in range(0, len(a), n)]; keep, run = [], 0  # shorten long silences
     for k, q in enumerate(quiet):
         run = run + 1 if q else 0
