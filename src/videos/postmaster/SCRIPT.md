@@ -1,6 +1,7 @@
 # Operation Postmaster: script and facts
 
-Voice: Kokoro `bm_george` (Apache 2.0, runs locally, see `voice/make_voice.py`). About 60 s.
+Voice: the vidIQ stock voice "Adam", as in the spy tree short, at 1.28x speed so the script fits 60 s. The original takes are in
+`voice/lines/`; `voice/make_voice.py` joins them and times every word.
 
 ## Script
 1. In 1942, British commandos stole three enemy ships while the officers were at dinner.

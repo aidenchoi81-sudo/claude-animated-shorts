@@ -23,122 +23,64 @@ def W(line, word, n=0):
 F = 1 / 30
 CUT = dict(dinner=W(1, "while") - 3 * F, island=W(2, "The") - 3 * F, guard=W(2, "Spain") - 3 * F, agent=W(3, "So") - 3 * F, wine=W(3, "wine") - 4 * F,
            backs=W(3, "every") - 3 * F, sneak=W(4, "Which") - 3 * F, kayak=W(5, "Commandos") - 3 * F, watch=W(5, "watchmen") - 4 * F, climb=W(6, "More") - 3 * F,
-           crew=W(6, "and") - 2 * F, bow=W(7, "Just") - 3 * F, deep=W(7, "ships") - 2 * F, plunger=W(7, "So") - 3 * F, town=W(8, "The") - 3 * F, flak=W(8, "guns") - 6 * F,
-           bird=W(8, "empty") - 4 * F, slide=W(9, "Meanwhile") - 3 * F, leave=W(10, "Thirty") - 3 * F, cheer=W(10, "Not") - 3 * F, storm=W(11, "The") - 3 * F,
-           revolver=W(11, "Then") - 2 * F, heap=W(11, "collapses") - 9 * F, london=W(12, "And") - 3 * F, navy=W(12, "But") - 3 * F, lookout=W(12, "take") - 4 * F,
+           crew=W(6, "Italian") - 2 * F, deep=W(7, "Just") - 3 * F, plunger=W(7, "So") - 3 * F, town=W(8, "town") - 2 * F, flak=W(8, "guns") - 6 * F,
+           slide=W(9, "Meanwhile") - 3 * F, cheer=W(10, "Thirty") - 3 * F, storm=W(11, "The") - 3 * F, london=W(12, "And") - 3 * F, navy=W(12, "But") - 3 * F,
            found=W(13, "They") - 4 * F)
+HANDS, GULL = W(6, "round") - 4 * F, W(8, "empty") - 4 * F
 BOOM = round(max(w["e"] for w in WORDS if w["line"] == 7) * 30) / 30 + 5 * F
 JUMP, LOOK, GUNS, FALL = W(5, "jump"), W(5, "one"), W(8, "guns"), W(11, "collapses")
 
 # ================================================================ music
-# "Neutral Waters": a tiptoeing C minor heist tune (pizzicato bass, vibes, brushes) that turns into a cafe song in the
-# restaurant (C major, same tune) and a brass march when the ships get away. 116 bpm.
+# "Neutral Waters": one unbroken piece in C minor on a single 116 bpm grid, exactly 29 bars in 60 s. The strings, the bass and
+# the plucked pulse run from the first frame to the last chord; scenes only add or change colour on top, always on a bar line.
 B = 60 / 116
-CH = {"Cm": (36, [51, 55, 60]), "Ab": (32, [51, 56, 60]), "Fm": (29, [53, 56, 60]), "G7": (31, [53, 55, 59]), "C": (36, [52, 55, 60]), "F": (29, [53, 57, 60]),
-      "Am": (33, [52, 57, 60]), "G": (31, [50, 55, 59]), "Eb": (39, [51, 55, 58]), "Bb": (34, [50, 53, 58])}
-MINOR = ["Cm", "Cm", "Ab", "G7", "Cm", "Fm", "G7", "Cm"]
-MAJOR = ["C", "Am", "F", "G", "C", "F", "G", "C"]
-# (beat, length, midi) over 8 bars of 4
-SNEAK = [(0, .5, 72), (.5, .5, 75), (1.5, .5, 74), (2, .5, 72), (3, .5, 67), (4, .5, 72), (4.5, .5, 75), (5.5, .5, 77), (6, 1, 79), (8, .5, 80), (8.5, .5, 79), (9.5, .5, 77), (10, .5, 75), (11, .5, 72),
-         (12, .5, 74), (12.5, .5, 71), (13.5, .5, 67), (14, 1.5, 71), (16, .5, 72), (16.5, .5, 75), (17.5, .5, 74), (18, .5, 72), (19, .5, 79), (20, .5, 80), (20.5, .5, 77), (21.5, .5, 75), (22, 1, 77),
-         (24, .5, 74), (24.5, .5, 77), (25, .5, 74), (25.5, .5, 71), (26, .5, 67), (27, .5, 71), (28, 1.5, 72)]
-_MAJ = {75: 76, 80: 81, 68: 69, 70: 71, 63: 64}
-
-
-def chord_at(bar, major):
-    return CH[(MAJOR if major else MINOR)[bar % 8]]
-
-
-def section(buf, t0, t1, style, bar0=0, vel=1.0, seed=1):
-    """fills [t0, t1) from bar `bar0` of the tune; notes stop at the cut, tails ring a little"""
-    r, major = rng(seed), style in ("cafe", "island", "march")
-    out = np.zeros_like(buf)
-    beats = int(np.ceil((t1 - t0) / B))
-    for b in range(beats):
-        t, bar, q = t0 + b * B, bar0 + b // 4, b % 4
-        root, ch = chord_at(bar, major)
-        if t > t1 - 0.12:
-            break
-        if style in ("sneak", "climb"):
-            place(out, pan(I.pluck(I.m2f(root + (12 if q in (0, 3) else 7 if q == 2 else 12)), 0.9 if q == 0 else 0.6, r), -0.15), t, 0.9 if q != 1 else 0.0)
-            place(out, pan(I.brush(0.5, r), 0.3), t + B / 2, 0.55)
-            if q in (1, 3):
-                for m in ch:
-                    place(out, pan(I.pluck(I.m2f(m), 0.35, r, 0.4), 0.25), t, 0.6)
-            if style == "climb":
-                place(out, pan(I.snare(0.25 + 0.3 * b / max(beats, 1), r, tune=1.1), 0.1), t, 0.35); place(out, pan(I.snare(0.2, r), 0.1), t + B * .75, 0.25)
-        elif style in ("cafe", "island"):
-            place(out, pan(I.pluck(I.m2f(root + (12 if q == 0 else 7 if q == 2 else 12)), 0.8, r), -0.1), t, 1.0 if q in (0, 2) else 0)
-            if q in (1, 3):
-                for m in ch:
-                    place(out, pan(I.pluck(I.m2f(m + 12), 0.5, r, 0.5, 0.8), 0.3), t, 0.55)
-            place(out, pan(I.brush(0.35, r, swish=q % 2 == 1), 0.35), t, 0.5)
-        elif style == "march":
-            if q in (0, 2):
-                place(out, pan(I.brass(I.m2f(root + (0 if q == 0 else 7) + (12 if root < 33 else 0)), B * .6, 0.7, r, "tuba"), -0.1), t, 0.5)
-            else:
-                for m in ch:
-                    place(out, pan(I.brass(I.m2f(m), B * .35, 0.5, r, "horn"), 0.3), t, 0.22)
-            for k, v in ((0, .6), (.5, .35), (.75, .3)):
-                place(out, pan(I.snare(v, r), 0.12), t + k * B, 0.32)
-        elif style == "alarm":
-            for k in (0, .25, .5, .75):
-                place(out, pan(I.snare(0.5 if k == 0 else 0.3, r), 0.1), t + k * B, 0.4)
-            place(out, st(I.timpani(I.m2f(43 if q % 2 else 36), 0.7, r, 1.0)), t, 0.4)
-            if q == 0:
-                for m in (55, 61, 67) if bar % 2 else (55, 60, 63):
-                    place(out, pan(I.brass(I.m2f(m), B * 1.4, 0.8, r, "stab"), -0.2), t, 0.25)
-    if style != "alarm":
-        for bt, ln, m in SNEAK:
-            for rep in (0, 32):
-                t = t0 + (bt + rep - 4 * bar0) * B
-                if t < t0 - 1e-6 or t > t1 - 0.12:
-                    continue
-                mm = _MAJ.get(m, m) if major else m
-                if style == "cafe":
-                    place(out, pan(I.vibes(I.m2f(mm), 0.6, r, 1.0, damp=ln * B + .15), 0.1), t, 0.55); place(out, pan(I.pluck(I.m2f(mm + 12), .5, r, .4, .9), -.3), t, 0.3)
-                elif style == "island":
-                    place(out, pan(I.glock(I.m2f(mm + 12), 0.4, r, 0.9), 0.2), t, 0.25); place(out, pan(I.pluck(I.m2f(mm), .8, r, .8, .8), -.2), t, 0.6)
-                elif style == "march":
-                    place(out, pan(I.brass(I.m2f(mm), ln * B * .85, 0.75, r, "horn"), -0.15), t, 0.42); place(out, pan(I.fife(I.m2f(mm + 12), ln * B * .85, .6, r), .3), t, 0.16)
-                else:
-                    place(out, pan(I.vibes(I.m2f(mm), 0.6, r, 1.0, damp=ln * B + .1), 0.15), t, 0.6); place(out, pan(I.pluck(I.m2f(mm), .6, r, .5), -.25), t, 0.35)
-    k, e = ns(t1), ns(0.25)
-    env = np.ones(N); env[k:] = 0; a = max(0, k - ns(0.02)); env[a:a + e] = np.linspace(1, 0, len(env[a:a + e])) ** 2
-    buf += vel * out * env[None, :]
+BAR = 4 * B
+CH = {"Cm": (36, [51, 55, 60]), "Ab": (32, [51, 56, 60]), "Fm": (29, [53, 56, 60]), "G7": (31, [53, 55, 59]), "Eb": (39, [51, 55, 58]), "Bb": (34, [50, 53, 58]), "C": (36, [52, 55, 60]), "F": (41, [53, 57, 60]), "G": (31, [50, 55, 59])}
+#         tiptoe (hook, island)                        | the dinner                     | the raid                                       | sliding away, the consulate             | London, the reveal in C major
+CHORDS = "Cm Cm Ab G7 Cm Fm G7 Cm  Ab Eb Fm G7  Cm Cm Ab G7 Fm Cm G7 Cm  Ab Eb Fm G7  Cm F C G C".split()
+# the tune, (beat, length, midi): A tiptoes, A2 is its answer, D is the broader middle strain, E lifts it into major
+A = [(0, .5, 72), (.5, .5, 75), (1.5, .5, 74), (2, .5, 72), (3, .5, 67), (4, .5, 72), (4.5, .5, 75), (5.5, .5, 77), (6, 1.5, 79), (8, .5, 80), (8.5, .5, 79), (9.5, .5, 77), (10, .5, 75), (11, .5, 72),
+     (12, .5, 74), (12.5, .5, 71), (13.5, .5, 67), (14, 1.5, 71)]
+A2 = [(0, .5, 72), (.5, .5, 75), (1.5, .5, 74), (2, .5, 72), (3, .5, 79), (4, .5, 80), (4.5, .5, 77), (5.5, .5, 75), (6, 1.5, 77), (8, .5, 74), (8.5, .5, 77), (9, .5, 74), (9.5, .5, 71), (10, .5, 67), (11, .5, 71), (12, 2, 72), (15, .5, 74), (15.5, .5, 74)]
+A3 = [(0, .5, 80), (.5, .5, 77), (1.5, .5, 75), (2, 1.5, 72), (4, .5, 75), (4.5, .5, 72), (5.5, .5, 74), (6, 1.5, 75), (8, .5, 74), (8.5, .5, 77), (9, .5, 74), (9.5, .5, 71), (10, .5, 67), (11, .5, 71), (12, 2, 72), (15, .5, 74), (15.5, .5, 74)]
+D = [(0, 1.5, 75), (1.5, .5, 77), (2, 2, 80), (4, 1.5, 79), (5.5, .5, 77), (6, 2, 75), (8, 1, 77), (9, 1, 75), (10, 1, 72), (11, 1, 68), (12, 1.5, 74), (13.5, .5, 72), (14, 2, 71)]
+E = [(0, 1.5, 72), (1.5, .5, 75), (2, 2, 79), (4, 1.5, 81), (5.5, .5, 79), (6, 1, 77), (7, 1, 81), (8, 1.5, 79), (9.5, .5, 76), (10, 1, 72), (11, 1, 76), (12, 1, 74), (13, .5, 76), (13.5, .5, 77), (14, 1, 79), (15, 1, 71), (16, 3, 72)]
+TUNE = [(bar * 4 + b, ln, m) for bar, part in ((0, A), (4, A2), (8, D), (12, A), (16, A3), (20, D), (24, E)) for b, ln, m in part]
 
 
 def music():
-    m = np.zeros((2, N)); r = rng(5)
-    hit = lambda t, notes, d=.5, g=.35, kind="stab": [place(m, pan(I.brass(I.m2f(n), d, 0.9, r, kind), (i - 1) * .25), t, g) for i, n in enumerate(notes)]
-    hit(0.03, (48, 55, 63), .35); place(m, st(I.timpani(65.4, .8, r)), 0.03, .5)
-    section(m, 0.03, CUT["dinner"], "sneak", 0, seed=2)
-    section(m, CUT["dinner"], CUT["island"], "cafe", 4, seed=3)
-    section(m, CUT["island"], CUT["guard"], "island", 0, seed=4)
-    section(m, CUT["guard"], CUT["agent"], "sneak", 4, .9, seed=5)
-    section(m, CUT["agent"], CUT["sneak"], "cafe", 0, seed=6)
-    section(m, CUT["sneak"], LOOK, "sneak", 0, seed=7)           # the tune stops dead when they are seen
-    section(m, JUMP + 1.0, CUT["bow"], "climb", 0, seed=8)
-    hit(CUT["bow"], (43, 49, 55), .7, .3)                         # "just one problem"
-    section(m, CUT["bow"] + .9, CUT["deep"], "sneak", 7, .7, seed=9)
-    place(m, I.pad([65.4, 98, 155.6], CUT["plunger"] - CUT["deep"] - .3, .5, r, .3, .5, 700), CUT["deep"], .9)
-    for i, t in enumerate(np.arange(CUT["plunger"], BOOM - .25, B / 2)):  # ticking up to the bang
-        place(m, pan(I.pluck(I.m2f(60 + i), .6, r, .3), .2 * (-1) ** i), t, .8)
-    section(m, CUT["town"] + .1, CUT["slide"], "alarm", 0, .85, seed=10)
-    section(m, CUT["slide"], CUT["leave"], "cafe", 0, seed=11)
-    section(m, CUT["leave"], CUT["storm"], "march", 0, seed=12)
-    section(m, W(11, "drunk") - .1, CUT["revolver"], "sneak", 4, .8, seed=13)
-    hit(W(11, "storms"), (36, 42, 48), .6, .35, "tuba")
-    slide = np.concatenate([np.linspace(1500, 380, ns(.42))]); place(m, st(fades(np.sin(phase(slide)) * .5, .02, .05)), FALL - .02, .28)  # slide whistle
-    for i, c in enumerate([(48, 55, 64), (50, 55, 65), (52, 60, 67)]):  # pompous little fanfare for the Admiralty
-        for j, n in enumerate(c): place(m, pan(I.brass(I.m2f(n), .34 if i < 2 else 1.2, .5, r, "horn"), (j - 1) * .3), CUT["london"] + .05 + i * .42, .24)
-    section(m, W(12, "no"), CUT["navy"], "sneak", 4, .6, seed=14)
-    section(m, CUT["navy"], CUT["found"], "march", 4, .85, seed=15)
-    end = W(13, "them") + .55
-    section(m, CUT["found"], end, "march", 6, seed=16)
-    hit(end, (48, 55, 64, 72), .22, .4); hit(end + B, (48, 60, 64, 72), .5, .42); place(m, st(I.cymbal(.5, r)), end + B, .25); place(m, st(I.timpani(65.4, .9, r)), end + B, .6)
-    m = m + .22 * convolve_st(m, make_ir(1.1, 9))[:, :N]
-    return m
+    m, r = np.zeros((2, N)), rng(5)
+    bar_of = lambda t: int(round(t / BAR))
+    raid, away, office, end = bar_of(CUT["sneak"]), bar_of(CUT["slide"]), bar_of(CUT["storm"]), bar_of(CUT["navy"])
+    note = lambda n, t, v, d, p, g=1.0: place(m, pan(I.pluck(I.m2f(n), v, r, d), p), t, g)
+    for k, name in enumerate(CHORDS):
+        root, ch = CH[name]; t0 = k * BAR; bass = root + 12 if root < 36 else root; last = k == len(CHORDS) - 1
+        # strings: each chord fades in while the one before fades out, so the bed never drops
+        place(m, I.pad([I.m2f(n) for n in (bass + 12 if bass < 41 else bass, *ch)], BAR + .1, .42, r, .35, .55), max(0, t0 - .18), .62)
+        drums, march = raid <= k < away, away <= k < office or k >= end
+        if last:  # the closing chord rings out
+            for i, n in enumerate((36, 48, *ch, 72)): note(n, t0 + .012 * i, .75, 1.7, -.3 + .12 * i, .8)
+            place(m, st(I.timpani(65.4, .8, r)), t0, .5); place(m, st(I.cymbal(.4, r)), t0, .22); break
+        for e in range(8):  # eighth notes, every bar the same pulse
+            t = t0 + e * B / 2
+            if e in (0, 4): note(bass if e == 0 else bass + (7 if bass < 40 else -5), t, .7, 1.1, -.1)
+            elif e % 2 == 0: [note(n, t + .006 * i, .3, .6, -.25 + .25 * i) for i, n in enumerate(ch)]
+            else: note(ch[(e // 2) % 3] + 12, t, .22, .5, .3 if e % 4 == 1 else -.3)
+            if e % 2 == 0: place(m, pan(I.brush(.35, r), .3), t, .3)
+            if drums:
+                if e in (0, 3, 6): place(m, st(I.timpani(I.m2f(43 if name == "G7" else 36), .5, r, 1.2)), t, .4)
+                if e % 2: place(m, pan(I.snare(.24, r), .15), t, .3)
+            if march:
+                if e in (0, 4): place(m, pan(I.brass(I.m2f(bass if e == 0 else bass + (7 if bass < 40 else -5)), B * .7, .55, r, "tuba"), -.1), t, .3)
+                if e in (2, 6): [place(m, pan(I.brass(I.m2f(n), B * .4, .4, r, "horn"), .3), t, .1) for n in ch]
+    for b, ln, n in TUNE:
+        t, k = b * B, int(b // 4); warm = 8 <= k < raid or away <= k < office
+        note(n, t, .5, .5 + .25 * ln, -.2, .7); place(m, pan(I.vibes(I.m2f(n), .55, r, 1.0, damp=ln * B + .2), .15), t, .5)
+        if k >= end: place(m, pan(I.brass(I.m2f(n), ln * B * .9, .6, r, "horn"), -.15), t, .22)
+        elif warm: place(m, pan(I.musicbox(I.m2f(n + 12), .3, r), .3), t, .35)
+    m = lp(m, 9000); m = m + .22 * convolve_st(m, make_ir(1.6, 9))[:, :N]
+    slow = np.sqrt(np.maximum(lp((m ** 2).mean(0), .35, 1), 1e-9)); mid = np.median(slow)
+    return m * (mid / np.maximum(slow, .3 * mid)) ** .7  # an even level from scene to scene
 
 
 # ================================================================ effects
@@ -194,11 +136,12 @@ def effects(v):
     x = np.zeros((2, N)); r = rng(11)
     ev = lambda t, y, db, p=0.0: place(x, norm_to(pan(y, p) if np.ndim(y) == 1 else y, v + db), t)
 
-    def bed(t0, t1, y, db, fin=.06, fout=.1):
+    def bed(t0, t1, y, db, fin=.15, fout=.2):
         y = st(y)[:, :ns(t1 - t0)]; ev_ = norm_to(np.stack([fades(c, fin, fout) for c in y]), v + db, "integrated"); place(x, ev_, t0)
     sea = lambda t0, t1, db=-21: bed(t0, t1, S.water_bed(t1 - t0, r, .6), db)
     room = lambda t0, t1, db=-19: bed(t0, t1, murmur(t1 - t0, r), db)
     C = CUT
+    hum = S.water_bed(DUR, r, .4); place(x, norm_to(hum, v - 25, "integrated"), 0)  # night air under everything, so no cut opens a hole
     # hook and dinner
     sea(0, C["dinner"]); bed(0, C["dinner"], engine(C["dinner"], r), -17); ev(.35, horn(.45, r, 147), -13, -.3)
     room(C["dinner"], C["island"], -16)
@@ -215,15 +158,15 @@ def effects(v):
     ev(C["wine"] + .1, S.bubbles(1.0, r, 38, 260, 900, (.02, .05)), -11, .3); ev(C["backs"] + .3, clink(r), -14); ev(C["backs"] + .75, clink(r), -15, .4)
     bed(W(3, "window") - .3, C["sneak"], engine(C["sneak"] - W(3, "window") + .3, r, 4.2), -20)
     # raid
-    sea(C["sneak"], C["bow"], -19); bed(C["sneak"], C["kayak"], engine(C["kayak"] - C["sneak"], r, 3.6), -17); bed(C["sneak"], C["climb"], S.crickets(C["climb"] - C["sneak"], r), -28)
+    sea(C["sneak"], C["deep"], -19); bed(C["sneak"], C["kayak"], engine(C["kayak"] - C["sneak"], r, 3.6), -17); bed(C["sneak"], C["climb"], S.crickets(C["climb"] - C["sneak"], r), -28)
     for k in range(5):
         t = C["kayak"] + .15 + k * .6
         if t < C["watch"]: ev(t, stroke(r), -12, -.3 + .15 * k)
     ev(LOOK + .02, S.oof(r, "oh", 170), -8, -.35); ev(LOOK + .1, S.oof(r, "oh", 135), -9, .35)
     ev(JUMP, S.whoa(r, 175, .5), -7, -.4); ev(JUMP + .05, S.whoa(r, 140, .5), -8, .4); ev(JUMP + 14 * F, splash(r), -5, -.45); ev(JUMP + 16 * F, splash(r), -6, .45)
     for k in range(5): ev(C["climb"] + .1 + .42 * k, S.creak(.22, r, 90, 150), -15, -.3 + .15 * k)
-    ev(C["crew"] + .1, S.oof(r, "oh", 150), -9, -.3); ev(C["crew"] + .22, S.oof(r, "oh", 118), -10, .3); ev(C["crew"] + .55, S.rattle(.25, r, 60), -14, .3)
-    sea(C["bow"], C["deep"]); ev(C["deep"] - .55, S.chain_groan(.9, r), -13)
+    ev(HANDS, S.oof(r, "oh", 150), -9, -.3); ev(HANDS + .12, S.oof(r, "oh", 118), -10, .3); ev(HANDS + .45, S.rattle(.25, r, 60), -14, .3)
+    ev(C["deep"] + .3, S.chain_groan(.9, r), -15)
     d = C["plunger"] - C["deep"]; bed(C["deep"], C["plunger"], lp(colored(ns(d), r, 1.6), 300), -15); bed(C["deep"], C["plunger"], S.bubbles(d, r, 14, 250, 900, (.02, .06)), -14); ev(C["deep"] + .05, S.rattle(.6, r, 26, heavy=True), -14, -.2)
     sea(C["plunger"], C["slide"], -21); ev(BOOM - 11 * F, S.creak(.14, r, 200, 420), -9); ev(BOOM - 7 * F, S.clink(r), -9)
     ev(BOOM, widen(boom(r), r), 5.5); ev(BOOM + .75, splash(r, 1.6), -4, -.2); ev(BOOM + 1.0, S.rattle(.7, r, 22, heavy=True), -9, .3)
@@ -231,15 +174,15 @@ def effects(v):
     bell = modal(2.5, [(392, 1, 1.2), (784, .6, .8), (940, .5, .7), (1180, .35, .5), (1570, .2, .3)], r)
     for k in range(4): ev(C["town"] + .15 + .45 * k, bell, -14, -.4)
     for k in range(5): ev(C["town"] + .1 + .22 * k, S.oof(r, ("oh", "ow")[k % 2], r.uniform(120, 210)), -14, r.uniform(-.7, .7))
-    for k in range(int((C["bird"] - GUNS) / .2) + 1): ev(GUNS + .2 * k, shot_gun(r), -4.5, .2)
-    for k in range(int((C["slide"] - C["bird"]) / .2)): ev(C["bird"] + .1 + .2 * k, lp(shot_gun(r), 900), -11, .1)
+    for k in range(int((GULL - GUNS) / .2) + 1): ev(GUNS + .2 * k, shot_gun(r), -4.5, .2)
+    for k in range(int((C["slide"] - GULL) / .2)): ev(GULL + .1 + .2 * k, lp(shot_gun(r), 900), -11, .1)
     for k in range(9): ev(GUNS + .3 + .21 * k, lp(shot_gun(r, 1.6), 500), -12, r.uniform(-.8, .8))
     ev(W(8, "empty") + .12, gull_cry(r, 2), -7)
     # sliding away
-    room(C["slide"], C["leave"], -19)
+    room(C["slide"], C["cheer"], -19)
     for k in range(8): ev(C["slide"] + .15 + .37 * k, lp(shot_gun(r, 1.6), 260), -17, r.uniform(-.6, .6))
     ev(W(9, "right") + .1, clink(r), -12); ev(W(9, "right") + .5, clink(r), -13, -.5); ev(C["slide"] + 1.1, S.creak(.8, r, 26, 40, scale=.6), -16)
-    sea(C["leave"], C["storm"]); bed(C["leave"], C["storm"], engine(C["storm"] - C["leave"], r), -17); ev(C["leave"] + .1, horn(.4, r, 147), -13, -.2)
+    sea(C["cheer"], C["storm"]); bed(C["cheer"], C["storm"], engine(C["storm"] - C["cheer"], r), -17); ev(C["cheer"] + .1, horn(.4, r, 147), -13, -.2)
     for k in range(4): ev(W(10, "lost") + .1 + .07 * k, S.hurrah(r, 105 + 22 * k, 1.0), -8, (k - 1.5) * .4)
     # consulate
     t = W(11, "storms"); ev(t, S.wood_crack(r), -3, -.3)
@@ -272,11 +215,10 @@ if __name__ == "__main__":
     key = np.zeros(N)
     for w in WORDS: key[ns(max(0, w["s"] - .08)):ns(w["e"] + .12)] = 1
     key = ndimage.uniform_filter1d(key, ns(.18))
-    mu = music(); mu *= dbg(v - 7.5 - integrated(mu)); mu = mu * dbg(-4.5 * key)[None, :]
+    mu = music(); mu *= dbg(v - 12.5 - integrated(mu))  # steady under the voice: no dipping between lines
     fx = effects(v); fx = fx * dbg(-2.0 * key)[None, :]
-    duck = np.ones(N); a = ns(BOOM); duck[a:a + ns(1.2)] = np.linspace(.25, 1, ns(1.2)); mu *= duck
     mix = vo + mu + fx; mix = limiter(mix * dbg(-14.3 - integrated(mix)))
     mix[:, -ns(.25):] *= np.linspace(1, 0, ns(.25)) ** 1.5
-    write_wav(sys.argv[1], mix)
+    write_wav(sys.argv[1], mix); write_wav(sys.argv[1][:-4] + "_music.wav", mu)
     sp = key > .5
     print("mix %.1f LUFS, true peak %.1f dBTP, music under speech %.1f, fx under speech %.1f (voice %.1f)" % (integrated(mix), true_peak(mix), integrated(mu[:, sp]), integrated(fx[:, sp]), integrated(vo[:, sp])))

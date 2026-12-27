@@ -137,9 +137,13 @@ export const stage = (s: Shot, f: number): Card[] => {
       if (cool) for (let i = 0; i < 2; i++) { const a = ((f - T.or + i * 15) % 30) / 30; if (a > 0) P(fx("note", 200, 240, (p) => { p.stroke([[106, 190], [106, 50]], 22); p.stroke([[106, 190], [106, 50]], 9, "#ffd34a"); p.poly([[106, 50], [162, 78], [162, 116], [106, 90]], "#ffd34a", 8); p.ell(70, 200, 40, 30, "#ffd34a", 8, 0, 360, -20); }, [-14.75 - 0.25 * a, QY + 1.8 + 0.8 * a, -3.2], 0.34 * Math.min(1, a * 6), { roll: 0.3 * Math.sin(a * 6) })); }
       break;
     }
-    case "agent": P(...diners(f, "listen"), front("agent", 9, [0.75, FL, -8.1], { expr: "smile_closed", facing: 1, look: -1, tilt: 4 * wob(f, 2.4), hands: [[L(-34, -62, pop(f, s.a + 8)), L(0.9, 0.22, pop(f, s.a + 8))], [L(34, 60, pop(f, s.a + 8)), L(0.9, 0.12, pop(f, s.a + 8)) + 0.05 * wob(f, 5)]] }, { tint: WARM, res: 1.3 }), shadow([0.75, FL, -8.1])); break;
-    case "wine": P(...diners(f, "merry"), front("waiter", 14, [-1.12, FL, -6.75], { expr: "smile_closed", facing: -1, tilt: -6, hands: [[-72, 0.72], [-30, 0.1 + 0.02 * wob(f, 8)]] }, { held: "bottle", heldK: 1, tint: WARM, res: 1.5 })); break;
-    case "backs": P(...diners(f, "merry")); P(front("leader", 1, [4.6, 1.95, -0.6], { expr: "smile", hands: [[-14, 0.62], [20, 0.75]] }, { ship: "vulcan", tint: NIGHT }), front("comA", 2, [-3.8, 1.5, -1.2], { expr: "nervous", hands: [[-14, 0.62], [20, 0.75]] }, { held: "tommy", ship: "vulcan", tint: NIGHT })); break;
+    case "dinner": {
+      const go = ramp(f, T.wine - 8, 26), come = ramp(f, T.wine - 22, 26), off = ramp(f, T.every - 8, 30), ax = 0.75 + 2.6 * go, wx = L(-3.2, -0.92, come) - 3 * off, h = pop(f, s.a + 8), walk = (k: number) => k > 0.02 && k < 0.98;
+      P(...diners(f, f < T.wine ? "listen" : "merry"));
+      if (go < 1) P(front("agent", 9, [ax, FL, -8.1], { mode: walk(go) ? "stroll" : "stand", phase: f / 14, expr: "smile_closed", facing: 1, look: -1, tilt: 4 * wob(f, 2.4), hands: [[L(-34, -62, h), L(0.9, 0.22, h)], [L(34, 60, h), L(0.9, 0.12, h) + 0.05 * wob(f, 5)]] }, { tint: WARM, res: 1.3 }), shadow([ax, FL, -8.1]));
+      if (come > 0 && off < 1) P(front("waiter", 14, [wx, FL, -6.75], { mode: walk(come) || walk(off) ? "stroll" : "stand", phase: f / 14, expr: "smile_closed", facing: -1, tilt: -6, hands: [[-72, 0.72], [-30, 0.1 + 0.02 * wob(f, 8)]] }, { held: "bottle", heldK: 1, tint: WARM, res: 1.5 }));
+      P(front("leader", 1, [4.6, 1.95, -0.6], { expr: "smile", hands: [[-14, 0.62], [20, 0.75]] }, { ship: "vulcan", tint: NIGHT }), front("comA", 2, [-3.8, 1.5, -1.2], { expr: "nervous", hands: [[-14, 0.62], [20, 0.75]] }, { held: "tommy", ship: "vulcan", tint: NIGHT })); break;
+    }
     case "sneak": {
       const o = (sh: string, x: number, z: number, i: number, who: Who, held?: string): Card => front(who, i, [x, 1.95 + 0.02 * wob(f, 3, i), z], { expr: i % 2 ? "stern" : "nervous", look: Math.round(wob(f, 1.6, i)), hands: held === "binocs" ? [[-16, -0.42], [16, -0.42]] : [[-14, 0.62], [20, 0.75]] }, { held, ship: sh, tint: NIGHT, res: 1.1 });
       P(o("vulcan", 6.1, 0, 1, "leader", "binocs"), o("vulcan", 4.4, 1.35, 2, "comA", "tommy"), o("vulcan", 4.2, -1.4, 3, "comB", "tommy"), o("nuneaton", 4.6, 0.2, 4, "comC", "tommy"), o("nuneaton", 3.2, -1.2, 6, "comA", "tommy")); break;
@@ -162,11 +166,10 @@ export const stage = (s: Shot, f: number): Card[] => {
       break;
     }
     case "crew": {
-      const h = pop(f, s.a + 3, 7);
+      const h = pop(f, T.hands - 4, 8);
       (["crew", "crewB", "crew"] as Who[]).forEach((w, i) => P(front(w, 41 + i, [10.4 + (i - 1) * 0.85, DECK + 0.95 + (f - s.a < 9 ? 0.1 * Math.sin(n * 0.4) : 0), (i - 1) * -0.75], { expr: (["shock", "nervous", "shock"] as Expr[])[i], look: i - 1 ? -(i - 1) : 0, hands: [[-L(42, 68, h), L(0.8, -0.7, h) + 0.04 * wob(f, 14, i)], [L(42, 68, h), L(0.8, -0.7, h) - 0.04 * wob(f, 14, i)]] }, { ship: "liner", tint: "#f3e6e2", res: 1.4, blink: i === 1 })));
       P(front("comA", 2, [12.9, DECK + 0.35, 1.75], { expr: "stern", facing: 1, look: 1, hands: [[-14, 0.6], [20, 0.75]], tilt: -3 }, { held: "tommy", ship: "liner", tint: NIGHT, res: 1.6 }), front("comC", 4, [12.4, DECK + 0.35, -1.95], { expr: "grin", facing: -1, look: -1, hands: [[-14, 0.6], [20, 0.75]], tilt: 3 }, { held: "tommy", ship: "liner", tint: NIGHT, res: 1.5 })); break;
     }
-    case "bow": P(front("leader", 1, [20.4, 5.75, 2.6], { expr: "nervous", look: 1, hands: [[-30, 0.95], [20, 0.02]], headTilt: 7 }, { ship: "liner", tint: NIGHT, res: 1.1 }), front("comB", 3, [18.8, 5.6, 3.1], { expr: "neutral", look: 1, hands: [[-60, 0.1], [58, 0.1]] }, { ship: "liner", tint: NIGHT })); break;
     case "deep": {
       const X = DEEP_X, A = (x: number, y: number, z: number, i: number, c: string, dir: number, sc: number, sh = false) => P(fx(`fish${c}${q(wob(f, 10, i), 6)}${sh}`, 350, 300, (p) => fish(p, q(wob(f, 10, i), 6), c, sh), [X + x, y + 0.12 * wob(f, 2, i), z], sc, { mirror: dir < 0, tint: "#e3fbff" }));
       A(-1.75 + n * 0.012, 1.9, 2.2, 1, "#f2893a", 1, 1.35, true); A(3.2 - n * 0.035, 4.4, -1.5, 2, "#f2c84a", -1, 0.8); A(2.4 - n * 0.035, 3.9, -2, 3, "#f2c84a", -1, 0.7); A(-7 + n * 0.05, 8.4, -2, 4, "#7ac0e8", 1, 0.9); A(-8 + n * 0.05, 7.8, -2.6, 5, "#7ac0e8", 1, 0.8);
@@ -192,22 +195,20 @@ export const stage = (s: Shot, f: number): Card[] => {
       const spots: [Who, number, number, number][] = [["night", -15.2, -0.9, 51], ["nightB", -16.7, -1.9, 52], ["night", -13.9, -2.4, 53], ["nightB", -18.0, -1.0, 54]];
       spots.forEach(([w, x, z, i], j) => { const k = pop(f, s.a + 3 + j * 4, 8), run = wob(f, 11, i); P(shadow([x, QY, z]), front(w, i, [x + 0.25 * wob(f, 2.3, i), QY + 0.08 * Math.abs(run) - 0.0 * k, z], { expr: j % 2 ? "nervous" : "shock", look: j % 2 ? 1 : -1, tilt: 5 * run, hands: [[-68, -0.5 + 0.15 * run], [68, -0.5 - 0.15 * run]] }, { tint: "#d6d6f4", res: 1.2, blink: j % 2 === 1 })); }); break;
     }
-    case "flak": case "bird": {
-      const fire = f >= T.guns - 2, g = (f - T.guns + 600) % 6;
-      if (s.id === "flak") P(front("gunner", 61, [GUN[0] - 1.25, GUN[1] + 0.05, GUN[2] + 0.5], { expr: fire ? "shock" : "stern", facing: 1, look: 1, tilt: fire && g < 2 ? -5 : 0, hands: [[20, 0.35], [44, 0.2]] }, { tint: NIGHTW, res: 1.3, blink: !fire }), front("gunner", 62, [GUN[0] + 1.45, GUN[1] + 0.05, GUN[2] + 0.7], { expr: "stern", facing: -1, look: -1, hands: [[-66, -0.95 + 0.04 * wob(f, 12)], [30, 0.95]], tilt: 3 }, { tint: NIGHTW, res: 1.3 }));
+    case "flak": {
+      const fire = f >= T.guns - 2, up = ramp(f, T.tilt, 32), g = (f - T.guns + 600) % 6;
+      P(front("gunner", 61, [GUN[0] - 1.25, GUN[1] + 0.05, GUN[2] + 0.5], { expr: fire ? "shock" : "stern", facing: 1, look: 1, tilt: fire && g < 2 ? -5 : 0, hands: [[20, 0.35], [44, 0.2]] }, { tint: NIGHTW, res: 1.3, blink: !fire }), front("gunner", 62, [GUN[0] + 1.45, GUN[1] + 0.05, GUN[2] + 0.7], { expr: "stern", facing: -1, look: -1, hands: [[-66, -0.95 + 0.04 * wob(f, 12)], [30, 0.95]], tilt: 3 }, { tint: NIGHTW, res: 1.3 }));
       const el = -0.42, muz = (r: number): V3 => [GUN[0] - Math.sin(el) * r, GUN[1] + 1.5 + Math.cos(el) * r, GUN[2]];
-      if (fire && s.id === "flak" && g < 3) P(fx(`mz${g}`, 500, 500, (p) => blast(p, 0.2 + g * 0.25), muz(3.7), 2.6 - g * 0.5));
-      if (fire) for (let i = 0; i < 8; i++) { const age = f - T.guns - i * 6; if (age < 0) continue; const r = 3.6 + (age % 48) * 1.15; if (age % 48 < 44) { const p0 = muz(r); P(fx("trc", 40, 200, tracer, [p0[0] + (i % 2 ? 0.24 : -0.24), p0[1], p0[2] - r * (s.id === "bird" ? 0.35 : 0)], 0.42, { roll: el, add: true })); } }
-      if (fire) for (let i = 0; i < 7; i++) { const u = ((f - T.guns + i * 9) % 40) / 40, X = GUN[0] - 16 + 32 * rnd(i, 21), Y = 26 + 22 * rnd(i, 22); if (f - T.guns + i * 9 < 14) continue; if (Math.abs(X - GUN[0]) < 7 && s.id === "bird") continue; P(fx(`flk${q(u, 16)}${u < 0.2}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#7f86ae", "#969cc4"]), [X, Y, GUN[2] - 34], 5.5, { tint: u < 0.2 ? "#ffffff" : "#c4ccf2" })); }
-      if (s.id === "bird") P(fx(`gull${q(wob(f, 13), 5)}`, 500, 380, (p) => gull(p, q(wob(f, 13), 5), f > T.empty + 4), [GUN[0] + 0.7 * wob(f, 2.2), GUN[1] + 21.5 + 0.5 * wob(f, 3), GUN[2] - 12], 6.2, { tint: "#fffbe6", order: 8, soft: true }));
+      if (fire && g < 3) P(fx(`mz${g}`, 500, 500, (p) => blast(p, 0.2 + g * 0.25), muz(3.7), 2.6 - g * 0.5));
+      if (fire) for (let i = 0; i < 8; i++) { const age = f - T.guns - i * 6; if (age < 0) continue; const r = 3.6 + (age % 48) * 1.15; if (age % 48 < 44) { const p0 = muz(r); P(fx("trc", 40, 200, tracer, [p0[0] + (i % 2 ? 0.24 : -0.24), p0[1], p0[2] - r * 0.35 * up], 0.42, { roll: el, add: true })); } }
+      if (fire) for (let i = 0; i < 7; i++) { const u = ((f - T.guns + i * 9) % 40) / 40, X = GUN[0] - 16 + 32 * rnd(i, 21), Y = 26 + 22 * rnd(i, 22); if (f - T.guns + i * 9 < 14) continue; if (Math.abs(X - GUN[0]) < 7) continue; P(fx(`flk${q(u, 16)}${u < 0.2}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#7f86ae", "#969cc4"]), [X, Y, GUN[2] - 34], 5.5, { tint: u < 0.2 ? "#ffffff" : "#c4ccf2" })); }
+      if (up > 0) P(fx(`gull${q(wob(f, 13), 5)}`, 500, 380, (p) => gull(p, q(wob(f, 13), 5), f > T.empty + 4), [GUN[0] + 0.7 * wob(f, 2.2), GUN[1] + 21.5 + 0.5 * wob(f, 3), GUN[2] - 12], 6.2, { tint: "#fffbe6", order: 8, soft: true }));
       break;
     }
     case "slide": {
       P(...diners(f, f < T.right - 20 ? "alarm" : "oblivious"));
       for (const [x, i, w] of [[14.6, 1, "leader"], [12.4, 5, "comA"], [-14, 6, "comC"], [-16.5, 7, "comB"], [8.6, 8, "comC"]] as const) P(front(w, i, [x, i === 8 ? 5.1 : 5.3, -3.5], { expr: "grin", hands: [[-30, 0.9], [68 + 9 * wob(f, 9, i), -0.6]], tilt: 4 * wob(f, 4.5, i) }, { ship: "liner", tint: NIGHT, scale: 1.3, res: 1.2 })); break;
     }
-    case "leave": { for (let i = 0; i < 9; i++) { const u = ((f + i * 13) % 44) / 44; P(fx(`flk${q(u, 16)}${u < 0.2}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#6f7aa8", "#868fbc"]), [-55 + 90 * rnd(i, 31), 34 + 26 * rnd(i, 32), -20], 8)); }
-      for (const [sh, x, y, z, i] of [["vulcan", 5, 1.8, 0.6, 1], ["vulcan", 3.4, 1.5, 1.4, 2], ["nuneaton", 4, 1.7, 0.5, 4], ["likomba", 4.4, 1.7, 0.4, 5], ["liner", 18.6, 5.7, 1.5, 6], ["liner", 20.6, 5.8, 1.2, 3]] as const) P(cheerer(i === 1 ? "leader" : (["comA", "comB", "comC"] as Who[])[i % 3], i, [x, y, z], f, { ship: sh, tint: NIGHT })); break; }
     case "cheer": { const o = { ship: "vulcan", tint: NIGHTW, res: 1.5 }, up = 0.12 * Math.abs(wob(f, 7));
       P(front("leader", 1, [5.5, 1.95, 0.5], { expr: "relief", facing: 1, tilt: 3 * wob(f, 3.5), hands: [[-34, 0.8], [66, -0.35 - up]] }, { ...o, held: "mug" }), cheerer("comA", 2, [4.0, 1.7, 1.3], f, { ...o, expr: "laugh" }), cheerer("comB", 3, [3.4, 1.62, -0.9], f, { ...o, expr: "grin", phase: 1 }), cheerer("comC", 4, [2.6, 1.55, 1.75], f, { ...o, expr: "relief_open", phase: 2 })); break; }
     case "storm": {
@@ -216,12 +217,12 @@ export const stage = (s: Shot, f: number): Card[] => {
       if (f >= T.storm - 1) P(shadow([x, 0, z]), front("gerCap", 26, [x + 0.1 * sway, 0, z], { mode: d ? "stand" : inn < 0.98 ? "stroll" : "stand", phase: (f - T.storm) / 16, expr: d ? (Math.floor(f / 5) % 2 ? "pained" : "stern") : f > T.drunk - 6 ? "dazed" : "stern", tilt: 8 * sway + 2 * sh, look: 1, facing: 1, blink: 0, hands: d ? [[-68, -0.35 + 0.16 * sh], [72, -0.3 - 0.16 * sh]] : f > T.drunk - 6 ? [[-40, 0.75], [42, 0.3 + 0.05 * sway]] : undefined }, { held: !d && f > T.drunk - 6 ? "bottle" : undefined, tint: "#fff3e2", res: 1.5 }));
       if (f >= T.storm && f < T.storm + 10) P(fx(`bst${f - T.storm}`, 500, 500, (p) => blast(p, 0.1 + (f - T.storm) / 11), [-1.8, 1.5, -5.75], 4.2)); break;
     }
-    case "revolver": { const u = pop(f, W(11, "sees") - 2, 8); P(front("consul", 71, [0.95, 0.05, -3.05], { expr: "smile_closed", look: -1, facing: -1, tilt: -2, hands: [[L(-22, -50, u), L(0.8, 0.12, u)], [30, 0.85]] }, { held: u > 0.3 ? "revolver" : undefined, tint: "#fff3e2", res: 1.9 })); break; }
     case "heap": {
-      const m = f - T.fall, u = clamp01(m / 9), down = m >= 9;
-      if (!down) P(front("gerCap", 26, [L(-0.75, 0.55, u), 0, -1.1], { expr: m < 0 ? "shock" : "dazed", look: 1, tilt: m < 0 ? 2 * wob(f, 26) : 0, hands: [[-68, L(-0.5, 0.2, u)], [68, L(-0.5, 0.2, u)]], blink: 0 }, { tint: "#fff3e2", res: 1.6, roll: 1.42 * u * u }));
-      else P(shadow([-0.35, 0, -1.05], 2.4), front("gerCap", 26, [0.55, 0.42 + 0.1 * Math.max(0, Math.sin((m - 9) * 0.7)) * Math.exp(-(m - 9) / 4), -1.1], { expr: "dazed", hands: [[-44, 0.1], [40, 0.55]], blink: 0 }, { tint: "#fff3e2", res: 1.6, roll: 1.5 }));
-      if (down) { P(fx(`str${q((t * 0.8) % 1, 20)}`, 420, 210, (p) => fxStars(p, q((t * 0.8) % 1, 20)), [-1.05, 1.2, -0.85], 1.15)); if (m < 21) P(fx(`dst${m}`, 500, 500, (p) => smoke(p, (m - 9) / 12, ["#e9d9c0", "#d9c6aa"]), [-0.4, 0.78, -0.9], 2.0)); }
+      const m = f - T.fall, u = clamp01(m / 9), down = m >= 9, sees = f >= W(11, "sees"), d = pop(f, W(11, "sees") - 6, 8);
+      P(front("consul", 71, [0.95, 0.05, -3.05], { expr: "smile_closed", look: -1, facing: -1, tilt: -2, hands: [[L(-22, -50, d), L(0.8, 0.12, d)], [30, 0.85]] }, { held: d > 0.3 ? "revolver" : undefined, tint: "#fff3e2", res: 1.9 }));
+      if (!down) P(front("gerCap", 26, [L(-0.55, 0.7, u), 0, -1.1], { expr: m >= 0 ? "dazed" : sees ? "shock" : "stern", look: 1, tilt: m < 0 && sees ? 2 * wob(f, 26) : 0, hands: [[-68, L(-0.5, 0.2, u)], [68, L(-0.5, 0.2, u)]], blink: 0 }, { tint: "#fff3e2", res: 1.6, roll: 1.42 * u * u }));
+      else P(shadow([-0.2, 0, -1.05], 2.4), front("gerCap", 26, [0.7, 0.42 + 0.1 * Math.max(0, Math.sin((m - 9) * 0.7)) * Math.exp(-(m - 9) / 4), -1.1], { expr: "dazed", hands: [[-44, 0.1], [40, 0.55]], blink: 0 }, { tint: "#fff3e2", res: 1.6, roll: 1.5 }));
+      if (down) { P(fx(`str${q((t * 0.8) % 1, 20)}`, 420, 210, (p) => fxStars(p, q((t * 0.8) % 1, 20)), [-0.9, 1.2, -0.85], 1.15)); if (m < 21) P(fx(`dst${m}`, 500, 500, (p) => smoke(p, (m - 9) / 12, ["#e9d9c0", "#d9c6aa"]), [-0.25, 0.78, -0.9], 2.0)); }
       break;
     }
     case "london": {
@@ -229,8 +230,7 @@ export const stage = (s: Shot, f: number): Card[] => {
       P(front("admiral", 81, [0, 0.5, -1.75], { expr: no ? "stern" : sr > 0.5 ? "smile_closed" : "neutral", look: no ? 0 : sr > 0.5 ? 1 : 0, facing: 0, headTilt: no ? 7 * wob(f, 13) : 5 * sr, hands: [[L(-32, -64, sr), L(0.82, 0.22, sr)], [L(32, 64, sr), L(0.82, 0.22, sr)]] }, { tint: "#fff9f2", res: 1.7, scale: 1.12 }));
       break;
     }
-    case "navy": P(front("sailor", 91, [2.9, 7.0, 0.8], { expr: "stern", facing: 1, look: 1, hands: [[-16, -0.42], [16, -0.42]] }, { held: "binocs", ship: "violet", tint: DAY }), front("comA", 5, [11.8, 4.5, 0.9], { expr: "neutral", facing: 1 }, { ship: "violet", tint: DAY })); break;
-    case "lookout": { const dn = ramp(f, W(13, "what") - 2, 8), sweep = 5 * wob(f, 2.2); P(front("sailor", 91, [4.0, 7.05, 0.75], { expr: dn > 0.5 ? "grin" : "neutral", facing: 1, look: 1, tilt: (1 - dn) * sweep, hands: [[-16, L(-0.42, 0.5, dn)], [16, L(-0.42, 0.5, dn)]], blink: 0 }, { held: "binocs", ship: "violet", tint: DAY, res: 1.9 })); break; }
+    case "navy": { const dn = ramp(f, W(13, "what") - 2, 8), sweep = 5 * wob(f, 2.2); P(front("sailor", 91, [4.0, 7.05, 0.75], { expr: dn > 0.5 ? "grin" : "neutral", facing: 1, look: 1, tilt: (1 - dn) * sweep, hands: [[-16, L(-0.42, 0.5, dn)], [16, L(-0.42, 0.5, dn)]], blink: 0 }, { held: "binocs", ship: "violet", tint: DAY, res: 1.9 }), front("comA", 5, [11.8, 4.5, 0.9], { expr: "neutral", facing: 1 }, { ship: "violet", tint: DAY })); break; }
     case "found": {
       const wave = (w: Who, i: number, sh: string, at: V3, e: Expr, sc = 1): Card => front(w, i, at, { expr: e, tilt: 4 * wob(f, 4.5, i), hands: [[-32, 0.88], [68 + 9 * wob(f, 9.5, i), -0.6]] }, { ship: sh, tint: DAY, res: 1.4, scale: sc });
       P(wave("leader", 1, "vulcan", [5.0, 2.0, -1.0], "smile_closed"), wave("comA", 2, "vulcan", [3.5, 1.75, -1.6], "grin"), wave("comC", 4, "nuneaton", [4.0, 1.75, 0.9], "grin"), wave("comB", 3, "nuneaton", [2.7, 1.65, 1.4], "smile_closed"), wave("comA", 6, "barge", [3.4, 1.05, 1.4], "relief_open"), wave("comC", 7, "barge", [5, 1.1, 0.7], "grin"), wave("comB", 8, "liner", [12.4, 5.2, 3.2], "grin", 1.2), wave("comA", 9, "liner", [15.4, 5.3, 2.9], "relief_open", 1.2), wave("comC", 10, "liner", [-13, 4.9, 3.6], "grin", 1.2)); break;

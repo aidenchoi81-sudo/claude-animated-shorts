@@ -8,7 +8,7 @@ import { Kit, type V3 } from "./kit";
 import { Card, stage } from "./cast";
 import { CON_X, FL, GUN, LON_X, QY, consulate, deep, harbour, london } from "./sets";
 import { Rope, Ship, barge, kayak, likomba, liner, nuneaton, violet, vulcan, waveFlag } from "./ships";
-import { FPS, Shot, T, camAt, clamp01, ease, fleetAt, kickAt, ramp, swell } from "./story";
+import { FPS, Shot, T, camAt, L, clamp01, ease, fleetAt, kickAt, ramp, swell } from "./story";
 
 type Tex = { tex: THREE.CanvasTexture; g: CanvasRenderingContext2D; size: string; used: number };
 const blank = () => { const c = document.createElement("canvas"); c.width = c.height = 2; return new THREE.CanvasTexture(c); };
@@ -63,21 +63,22 @@ export class World {
     if (s.place === "sea") this.water.position.z = cam.position.z;
     // ---- sky ----
     const night = s.mood === "night"; this.hb.moon.visible = night && this.wet;
-    if (night) { const d = s.id === "bird" || s.id === "flak" || s.id === "town" || s.id === "leave" || s.id === "cheer" || s.id === "tow" || s.id === "kayak" ? new THREE.Vector3(-0.5, 0.42, -0.95) : new THREE.Vector3(-0.1, 0.26, 1); this.hb.moon.position.copy(cam.position).addScaledVector(d.normalize(), 700); this.hb.moon.scale.setScalar(120); this.hb.moon.lookAt(cam.position); }
+    if (night) { const d = s.id === "flak" || s.id === "town" || s.id === "cheer" || s.id === "tow" || s.id === "kayak" ? new THREE.Vector3(-0.5, 0.42, -0.95) : new THREE.Vector3(-0.1, 0.26, 1); this.hb.moon.position.copy(cam.position).addScaledVector(d.normalize(), 700); this.hb.moon.scale.setScalar(120); this.hb.moon.lookAt(cam.position); }
     this.clouds.forEach((m, i) => { m.visible = this.wet; const a = (i / 8) * Math.PI * 2 + 0.35, d = 640; m.position.set(cam.position.x * 0.9 + Math.cos(a) * d + t * 2, 105 + (i % 3) * 55, cam.position.z * 0.9 + Math.sin(a) * d); const w = 190 + (i % 4) * 50; m.scale.set(w, w, 1); m.lookAt(cam.position.x, m.position.y, cam.position.z); (m.material as THREE.MeshBasicMaterial).color.set(night ? "#3d5aa6" : "#ffffff"); (m.material as THREE.MeshBasicMaterial).opacity = night ? 0.55 : 0.95; });
     // ---- ships ----
     const fl = fleetAt(s.id, f), mats: Record<string, THREE.Matrix4> = {};
     for (const [k, o] of [...Object.entries(this.ships).map(([k, v]) => [k, v.o] as const), ...Object.entries(this.kayaks)]) {
       const p = fl[k as "liner"]; o.visible = !!p; if (!p) continue;
       const w = swell(k, f); o.position.set(p.x, (p.y ?? 0) + w.y, p.z); o.rotation.set(w.roll, p.yaw ?? 0, w.pitch, "YXZ"); o.updateMatrixWorld(true); mats[k] = o.matrixWorld;
-      const sh = this.ships[k]; if (sh) { sh.flags.forEach((m, i) => waveFlag(m, t, i)); if (sh.chain) sh.chain.visible = !(["tow", "slide", "leave", "cheer", "hookDinner", "found"].includes(s.id) || f >= T.boom); }
+      const sh = this.ships[k]; if (sh) { sh.flags.forEach((m, i) => waveFlag(m, t, i)); if (sh.chain) sh.chain.visible = !(["tow", "slide", "cheer", "hookDinner", "found"].includes(s.id) || f >= T.boom); }
     }
     waveFlag(this.hb.flag, t); this.ladders.visible = s.id === "climb";
     this.ropes.forEach((r, i) => { const l = fl.tow?.[i]; r.o.visible = !!l; if (!l) return; const a = this.ships[l[0]], b = this.ships[l[1]], pa = new THREE.Vector3(-a.h.len * 0.36, a.h.deck + 0.9, 0).applyMatrix4(mats[l[0]]), pb = new THREE.Vector3(b.h.len * 0.5, b.deck(b.h.len * 0.48) + 0.3, 0).applyMatrix4(mats[l[1]]); r.set(pa.toArray() as V3, pb.toArray() as V3, 0.9); });
     // ---- set animation ----
     const fire = s.id === "flak" && f >= T.guns ? Math.max(0, 1 - ((f - T.guns) % 6) / 3) : 0;
     this.hb.barrel.rotation.set(0, 0, -0.42); this.hb.barrel.position.set(-0.41 * 0.5 * fire * 0.6, 1.5 - 0.3 * fire, 0);
-    this.hb.beams.forEach((b, i) => { (b.material as THREE.MeshBasicMaterial).opacity = s.id === "bird" ? 0.3 : 0.38; b.visible = ["flak", "bird", "leave"].includes(s.id); const w = Math.sin(t * 1.1 + i * 2.2); if (s.id === "bird") { const tg = new THREE.Vector3(GUN[0] + 0.7 * Math.sin(t * 2.2), GUN[1] + 21.5, GUN[2] - 12), q = ease((f - s.a) / 12), d = tg.sub(b.position).normalize(), d0 = new THREE.Vector3(i ? 0.35 : -0.35, 1, -0.2).normalize(); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d0.lerp(d, q).normalize()); } else b.rotation.set(-0.35, 0, (i ? 0.3 : -0.3) + 0.25 * w); });
+    const up = ramp(f, T.tilt, 32), prey = new THREE.Vector3(GUN[0] + 0.7 * Math.sin(t * 2.2), GUN[1] + 21.5, GUN[2] - 12); // the searchlights close in on the gull
+    this.hb.beams.forEach((b, i) => { (b.material as THREE.MeshBasicMaterial).opacity = L(0.38, 0.3, up); b.visible = s.id === "flak"; b.rotation.set(-0.35, 0, (i ? 0.3 : -0.3) + 0.25 * Math.sin(t * 1.1 + i * 2.2)); b.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), prey.clone().sub(b.position).normalize()), up); });
     const on = (i: number) => (s.mood === "day" ? 0 : s.id === "town" ? (f > s.a + 4 + i * 8 ? 1.25 : 0.08) : 0.95);
     this.hb.fronts.forEach((m, i) => { m.uniforms.uE.value = on(i); });
     for (const h of this.hb.halos) { h.visible = s.mood !== "day"; h.quaternion.copy(cam.quaternion); }
