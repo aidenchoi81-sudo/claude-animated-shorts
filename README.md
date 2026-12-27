@@ -20,10 +20,25 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 
 ## Install
 1. Copy this folder to `~/.claude/skills/cartoon-3d-short/` (clone it there, or download the ZIP).
-2. You need [Remotion](https://www.remotion.dev/) with `@remotion/three`, plus Node, Python 3 and ffmpeg.
+2. You need Node, Python 3 and ffmpeg. The Remotion project is included: see "Run it" below.
 3. In Claude Code, say: *"Use the cartoon short skill and make a short about …"*.
 
 Claude then follows `SKILL.md`: topic and facts, then script, then voice, then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, and you get the final 2K render and sound mix.
+
+## Run it
+This folder is a working Remotion project. From its root:
+```bash
+npm ci                                                   # Remotion, three.js and the rest, at pinned versions
+pip install -r requirements.txt                          # for the audio, merge and QA scripts
+npm run props                                            # lists any missing 3D props
+npm run typecheck
+npm run stills -- out/x_ 100,1100 0.5                    # test frames: out/x_100.jpg, out/x_1100.jpg
+npm run render -- src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --scale 1.3333
+```
+- `src/Root.tsx` lists the compositions. The bridge short is loaded straight from `templates/bridge/`. For a new short, copy that folder to `src/videos/<name>/` and register it next to it.
+- **Props:** the world uses 13 models from Kenney's CC0 [Nature Kit](https://kenney.nl/assets/nature-kit) and [Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit). They go in `public/bridge/kenney/`. A missing model is left out of the picture without an error.
+- **Voice:** `mix.py` needs `voice/voice.wav` (48 kHz) and `voice/words.json` in a folder next to `audio/`. No voice recording is included.
+- **Browser:** Remotion downloads its own on first use. Set `REMOTION_BROWSER` to use an installed one, and `REMOTION_GL` to change the WebGL backend (`angle` uses the GPU, `swangle` is software rendering and the default on Linux).
 
 ## Notes
 - Set `REMOTION_TMP` to a folder on a big drive. Every Remotion bundle copies `public/` (~1.3 GB) into the temp folder.

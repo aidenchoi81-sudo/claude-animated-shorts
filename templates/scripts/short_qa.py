@@ -1,7 +1,7 @@
 # Frame-by-frame QA of a rendered vertical short (every frame at 30 fps): specs, loudness, per-frame luma / saturation /
 # motion, black-white-frozen-pop detection (ignoring planned flashes and crossfades), per-shot colour stats and 2 s
 # contact sheets (60 frames each, frame numbers burned in for the reviewer only).
-# Usage: python scripts/short_qa.py <video.mp4> <outdir> [shots.json]
+# Usage: python templates/scripts/short_qa.py <video.mp4> <outdir> [shots.json]
 #   shots.json: [{"id":1,"a":0,"b":130}, ...] plus optional {"flash":[130,134], "xfade":[[1131,1137], ...]}
 import json, os, subprocess, sys
 import numpy as np

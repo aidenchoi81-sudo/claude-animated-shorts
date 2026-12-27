@@ -1,0 +1,6 @@
+node_modules/
+out/
+backup/
+__pycache__/
+templates/audio/_cache/
+templates/audio/*.wav
