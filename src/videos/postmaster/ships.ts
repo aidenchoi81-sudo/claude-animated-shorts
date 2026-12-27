@@ -14,7 +14,7 @@ export const waveFlag = (m: THREE.Mesh, t: number, seed = 0) => {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, 0.16 * x * Math.sin(x * 2.6 - t * 6 + seed)); }
   p.needsUpdate = true; m.geometry.computeVertexNormals();
 };
-const finish = (k: Kit, e: Kit | null, h: HullOpts, wood: string, flags: THREE.Mesh[] = [], chain?: THREE.Object3D): Ship => {
+export const finish = (k: Kit, e: Kit | null, h: HullOpts, wood: string, flags: THREE.Mesh[] = [], chain?: THREE.Object3D): Ship => {
   const o = new THREE.Group(); o.add(k.mesh(lit({ colors: true })), new THREE.Mesh(deckGeo(h), lit({ map: planks(wood) })));
   if (e) o.add(e.mesh(glow()));
   for (const f of flags) o.add(f);
@@ -22,10 +22,10 @@ const finish = (k: Kit, e: Kit | null, h: HullOpts, wood: string, flags: THREE.M
   const foam = new THREE.Mesh(foamGeo(h, h.len > 20 ? 0.55 : 0.32), new THREE.MeshBasicMaterial({ color: "#a9c8ee", transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); foam.position.y = 0.05; foam.layers.set(NOINK); o.add(foam);
   return { o, h, deck: (x) => deckAt(h, x), side: (x, y) => sideZ(h, x, y), chain, flags, foam };
 };
-const windows = (k: Kit, e: Kit, x0: number, x1: number, y: number, z: number, n: number, lit01 = 1, w = 0.5, hgt = 0.55) => {
+export const windows = (k: Kit, e: Kit, x0: number, x1: number, y: number, z: number, n: number, lit01 = 1, w = 0.5, hgt = 0.55) => {
   for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * (i + 0.5)) / n; for (const s of [-1, 1]) { k.box(w + 0.16, hgt + 0.16, 0.08, "#6b5a4a", [x, y, s * z]); ((i * 7) % 5) / 5 < lit01 ? e.box(w, hgt, 0.12, LAMP, [x, y, s * z]) : k.box(w, hgt, 0.12, "#26305a", [x, y, s * z]); } }
 };
-const ring = (k: Kit, x: number, y: number, z: number, side: number) => { k.torus(0.32, 0.09, "#f3efe4", [x, y, z + side * 0.06]); for (let a = 0; a < 4; a++) k.box(0.14, 0.2, 0.21, "#d0393a", [x + 0.32 * Math.cos((a * Math.PI) / 2 + 0.78), y + 0.32 * Math.sin((a * Math.PI) / 2 + 0.78), z + side * 0.06], [0, 0, (a * Math.PI) / 2 + 0.78]); };
+export const ring = (k: Kit, x: number, y: number, z: number, side: number) => { k.torus(0.32, 0.09, "#f3efe4", [x, y, z + side * 0.06]); for (let a = 0; a < 4; a++) k.box(0.14, 0.2, 0.21, "#d0393a", [x + 0.32 * Math.cos((a * Math.PI) / 2 + 0.78), y + 0.32 * Math.sin((a * Math.PI) / 2 + 0.78), z + side * 0.06], [0, 0, (a * Math.PI) / 2 + 0.78]); };
 /** oval links along a line, alternating by 90 degrees */
 export const chainKit = (k: Kit, a: V3, b: V3, size: number, col = "#6d6a72") => {
   const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), n = Math.max(2, Math.round(d.length() / (size * 1.45))), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
