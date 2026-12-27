@@ -94,9 +94,11 @@ export class LensBlurEffect extends Effect {
 export class LensBlur {
   readonly pre: LensBlurEffect;
   readonly main: LensBlurEffect;
-  constructor({ maxCoC = 24, nearScale = 1.2 } = {}) {
-    this.pre = new LensBlurEffect({ maxCoC, nearScale, stage: PRE });
-    this.main = new LensBlurEffect({ maxCoC, nearScale, stage: MAIN });
+  /** `taps` scales the sample counts: 1 = full; 0.45 is enough for blur discs under ~12 px and renders about twice as fast */
+  constructor({ maxCoC = 24, nearScale = 1.2, taps = 1 } = {}) {
+    const n = (s: Stage): Stage => ({ ...s, taps: Math.round(s.taps * taps), nearTaps: Math.round(s.nearTaps * taps) });
+    this.pre = new LensBlurEffect({ maxCoC, nearScale, stage: n(PRE) });
+    this.main = new LensBlurEffect({ maxCoC, nearScale, stage: n(MAIN) });
   }
   set focus(v: number) { this.pre.focus = v; this.main.focus = v; }
   set cInf(v: number) { this.pre.cInf = v; this.main.cInf = v; }

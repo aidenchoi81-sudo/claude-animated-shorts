@@ -1,0 +1,37 @@
+{
+ "words": "words.json",
+ "y": 0.74,
+ "moves": [
+  [
+   6.87,
+   9.4,
+   0.44
+  ]
+ ],
+ "as": [
+  [
+   "nineteen sixteen",
+   "1916"
+  ]
+ ],
+ "text": [
+  "This tree is a spy.",
+  "There's a soldier, hiding inside.",
+  "It's nineteen sixteen. Two armies are stuck in trenches.",
+  "Lift your head for a look, and you could get shot.",
+  "Between them stands a dead willow. It's the perfect lookout.",
+  "But climb it, and everyone sees you.",
+  "So, a British artist sketches it at dawn.",
+  "Then a workshop builds its twin: a hollow steel tree, with a painted skin.",
+  "There's just one problem.",
+  "The real tree is still out there. And the enemy can see it every day.",
+  "So they wait for dark.",
+  "The big guns fire, to drown out the noise.",
+  "And a crew cuts down the real tree,",
+  "and puts up the fake.",
+  "By sunrise, nothing looks different.",
+  "Except now, the tree is looking back.",
+  "One tree in my first shot was fake.",
+  "Left, or right?"
+ ]
+}
