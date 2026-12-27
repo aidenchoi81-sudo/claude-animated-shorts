@@ -134,7 +134,7 @@ export const stage = (s: Shot, f: number): Card[] => {
       const reach = ramp(f, T.britain - 4, 12) * (1 - ramp(f, T.or - 6, 7)), glare = f > T.britain + 24 && f < T.or + 30, cool = f > T.or - 4;
       P(shadow([-13.5, QY, -3]), shadow([-15.05, QY, -3.1]), front("guard", 11, [-13.5, QY, -3], { expr: glare ? "stern" : "neutral", look: glare ? 1 : 0, facing: glare ? 1 : 0, headTilt: glare ? 5 : 0 }, { tint: DAY, res: 1.4, scale: 1.08 }),
         front("spy", 1, [-15.05, QY, -3.1], { expr: cool ? "whistle" : reach > 0.3 ? "lick" : "smile", look: cool ? 1 : -1, facing: cool ? 1 : -1, tilt: -7 * reach, hands: cool ? [[-16, 0.95], [16, 0.95]] : [[-30, 0.95], [L(34, 74, reach), L(0.9, 0.06, reach)]] }, { tint: DAY, res: 1.4 }));
-      if (cool) for (let i = 0; i < 2; i++) { const a = ((f - T.or + i * 15) % 30) / 30; P(fx("note", 200, 240, (p) => { p.stroke([[106, 190], [106, 50]], 22); p.stroke([[106, 190], [106, 50]], 9, "#ffd34a"); p.poly([[106, 50], [162, 78], [162, 116], [106, 90]], "#ffd34a", 8); p.ell(70, 200, 40, 30, "#ffd34a", 8, 0, 360, -20); }, [-14.75 - 0.25 * a, QY + 1.8 + 0.8 * a, -3.2], 0.34 * Math.min(1, a * 6), { roll: 0.3 * Math.sin(a * 6) })); }
+      if (cool) for (let i = 0; i < 2; i++) { const a = ((f - T.or + i * 15) % 30) / 30; if (a > 0) P(fx("note", 200, 240, (p) => { p.stroke([[106, 190], [106, 50]], 22); p.stroke([[106, 190], [106, 50]], 9, "#ffd34a"); p.poly([[106, 50], [162, 78], [162, 116], [106, 90]], "#ffd34a", 8); p.ell(70, 200, 40, 30, "#ffd34a", 8, 0, 360, -20); }, [-14.75 - 0.25 * a, QY + 1.8 + 0.8 * a, -3.2], 0.34 * Math.min(1, a * 6), { roll: 0.3 * Math.sin(a * 6) })); }
       break;
     }
     case "agent": P(...diners(f, "listen"), front("agent", 9, [0.75, FL, -8.1], { expr: "smile_closed", facing: 1, look: -1, tilt: 4 * wob(f, 2.4), hands: [[L(-34, -62, pop(f, s.a + 8)), L(0.9, 0.22, pop(f, s.a + 8))], [L(34, 60, pop(f, s.a + 8)), L(0.9, 0.12, pop(f, s.a + 8)) + 0.05 * wob(f, 5)]] }, { tint: WARM, res: 1.3 }), shadow([0.75, FL, -8.1])); break;
@@ -182,7 +182,7 @@ export const stage = (s: Shot, f: number): Card[] => {
       if (m >= 0) for (const [x, z, sc, d] of [[23.6, 32.6, 1, 0], [23.4, 21.8, 0.8, 2]] as const) {
         const u = clamp01((m - d) / 34); if (m < d) continue;
         if (u < 1) P(fx(`gey${q(u, 34)}`, 800, 800, (p) => geyser(p, q(u, 34)), [x, 7.0 * sc, z + 0.2], 17 * sc, { tint: "#e6ecff" }));
-        const s1 = clamp01((m - d) / 30); if (s1 < 1) P(fx(`smk${q(s1, 30)}`, 500, 500, (p) => smoke(p, q(s1, 30), m < 9 ? ["#ffd25a", "#ff8a3a"] : ["#8b86a4", "#a59fbc"]), [x, 4.5 + 5.5 * s1, z + 0.4], (10 + 8 * s1) * sc, { tint: m < 9 ? "#ffffff" : "#c9cdf0" }));
+        const s1 = clamp01((m - d) / 30); if (s1 < 1) P(fx(`smk${q(s1, 30)}${m < 9}`, 500, 500, (p) => smoke(p, q(s1, 30), m < 9 ? ["#ffd25a", "#ff8a3a"] : ["#8b86a4", "#a59fbc"]), [x, 4.5 + 5.5 * s1, z + 0.4], (10 + 8 * s1) * sc, { tint: m < 9 ? "#ffffff" : "#c9cdf0" }));
         if (m - d < 12) P(fx(`blast${m - d}`, 500, 500, (p) => blast(p, clamp01((m - d) / 12)), [x, 5.2, z + 0.6], 17 * sc));
         for (let i = 0; i < 7; i++) { const T0 = (m - d) / FPS, a = rad(35 + 110 * rnd(i, 8)), v = 13 + 9 * rnd(i, 9), y = 3 + Math.sin(a) * v * T0 - 9 * T0 * T0; if (y > 0 && m < 40) P(fx("link", 120, 160, (p) => { p.ell(60, 80, 34, 54, null, 30); p.ell(60, 80, 34, 54, null, 16); p.g.strokeStyle = "#8a8790"; p.g.lineWidth = 15; p.g.stroke(); }, [x + Math.cos(a) * v * T0, y, z + 0.8], 0.9, { roll: T0 * (6 + 5 * rnd(i, 7)) })); }
       }
@@ -198,15 +198,15 @@ export const stage = (s: Shot, f: number): Card[] => {
       const el = -0.42, muz = (r: number): V3 => [GUN[0] - Math.sin(el) * r, GUN[1] + 1.5 + Math.cos(el) * r, GUN[2]];
       if (fire && s.id === "flak" && g < 3) P(fx(`mz${g}`, 500, 500, (p) => blast(p, 0.2 + g * 0.25), muz(3.7), 2.6 - g * 0.5));
       if (fire) for (let i = 0; i < 8; i++) { const age = f - T.guns - i * 6; if (age < 0) continue; const r = 3.6 + (age % 48) * 1.15; if (age % 48 < 44) { const p0 = muz(r); P(fx("trc", 40, 200, tracer, [p0[0] + (i % 2 ? 0.24 : -0.24), p0[1], p0[2] - r * (s.id === "bird" ? 0.35 : 0)], 0.42, { roll: el, add: true })); } }
-      if (fire) for (let i = 0; i < 7; i++) { const u = ((f - T.guns + i * 9) % 40) / 40, X = GUN[0] - 16 + 32 * rnd(i, 21), Y = 26 + 22 * rnd(i, 22); if (f - T.guns + i * 9 < 14) continue; if (Math.abs(X - GUN[0]) < 7 && s.id === "bird") continue; P(fx(`flk${q(u, 16)}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#7f86ae", "#969cc4"]), [X, Y, GUN[2] - 34], 5.5, { tint: u < 0.2 ? "#ffffff" : "#c4ccf2" })); }
+      if (fire) for (let i = 0; i < 7; i++) { const u = ((f - T.guns + i * 9) % 40) / 40, X = GUN[0] - 16 + 32 * rnd(i, 21), Y = 26 + 22 * rnd(i, 22); if (f - T.guns + i * 9 < 14) continue; if (Math.abs(X - GUN[0]) < 7 && s.id === "bird") continue; P(fx(`flk${q(u, 16)}${u < 0.2}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#7f86ae", "#969cc4"]), [X, Y, GUN[2] - 34], 5.5, { tint: u < 0.2 ? "#ffffff" : "#c4ccf2" })); }
       if (s.id === "bird") P(fx(`gull${q(wob(f, 13), 5)}`, 500, 380, (p) => gull(p, q(wob(f, 13), 5), f > T.empty + 4), [GUN[0] + 0.7 * wob(f, 2.2), GUN[1] + 21.5 + 0.5 * wob(f, 3), GUN[2] - 12], 6.2, { tint: "#fffbe6", order: 8, soft: true }));
       break;
     }
     case "slide": {
-      P(...diners(f, f < T.right - 20 ? "alarm" : "oblivious").map((c) => c));
+      P(...diners(f, f < T.right - 20 ? "alarm" : "oblivious"));
       for (const [x, i, w] of [[14.6, 1, "leader"], [12.4, 5, "comA"], [-14, 6, "comC"], [-16.5, 7, "comB"], [8.6, 8, "comC"]] as const) P(front(w, i, [x, i === 8 ? 5.1 : 5.3, -3.5], { expr: "grin", hands: [[-30, 0.9], [68 + 9 * wob(f, 9, i), -0.6]], tilt: 4 * wob(f, 4.5, i) }, { ship: "liner", tint: NIGHT, scale: 1.3, res: 1.2 })); break;
     }
-    case "leave": { for (let i = 0; i < 9; i++) { const u = ((f + i * 13) % 44) / 44; P(fx(`flk${q(u, 16)}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#6f7aa8", "#868fbc"]), [-55 + 90 * rnd(i, 31), 34 + 26 * rnd(i, 32), -20], 8)); }
+    case "leave": { for (let i = 0; i < 9; i++) { const u = ((f + i * 13) % 44) / 44; P(fx(`flk${q(u, 16)}${u < 0.2}`, 500, 500, (p) => smoke(p, q(u, 16), u < 0.2 ? ["#ffe08a", "#ff9d45"] : ["#6f7aa8", "#868fbc"]), [-55 + 90 * rnd(i, 31), 34 + 26 * rnd(i, 32), -20], 8)); }
       for (const [sh, x, y, z, i] of [["vulcan", 5, 1.8, 0.6, 1], ["vulcan", 3.4, 1.5, 1.4, 2], ["nuneaton", 4, 1.7, 0.5, 4], ["likomba", 4.4, 1.7, 0.4, 5], ["liner", 18.6, 5.7, 1.5, 6], ["liner", 20.6, 5.8, 1.2, 3]] as const) P(cheerer(i === 1 ? "leader" : (["comA", "comB", "comC"] as Who[])[i % 3], i, [x, y, z], f, { ship: sh, tint: NIGHT })); break; }
     case "cheer": { const o = { ship: "vulcan", tint: NIGHTW, res: 1.5 }, up = 0.12 * Math.abs(wob(f, 7));
       P(front("leader", 1, [5.5, 1.95, 0.5], { expr: "relief", facing: 1, tilt: 3 * wob(f, 3.5), hands: [[-34, 0.8], [66, -0.35 - up]] }, { ...o, held: "mug" }), cheerer("comA", 2, [4.0, 1.7, 1.3], f, { ...o, expr: "laugh" }), cheerer("comB", 3, [3.4, 1.62, -0.9], f, { ...o, expr: "grin", phase: 1 }), cheerer("comC", 4, [2.6, 1.55, 1.75], f, { ...o, expr: "relief_open", phase: 2 })); break; }

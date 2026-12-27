@@ -39,11 +39,11 @@ for i, line in enumerate(lines, 1):
     spoken = [(k, w) for k, tok in enumerate(toks) for w in SPOKEN.get(tok, tok).lower().split()]
     pcm = (np.clip(np.pad(resample_poly(a, 2, 3), (0, 4800)), -1, 1) * 32767).astype(np.int16).tobytes()
     for _, w in spoken:
-        if dec.lookup_word(w) is None: print("not in dictionary:", w)
+        if dec.lookup_word(w) is None: sys.exit(f"line {i}: '{w}' is not in the pronunciation dictionary; add how it is spoken to SPOKEN")
     dec.set_align_text(" ".join(w for _, w in spoken))
     dec.start_utt(); dec.process_raw(pcm, full_utt=True); dec.end_utt()
     segs = [s for s in dec.seg() if not s.word.startswith("<") and not s.word.startswith("[")]
-    if len(segs) != len(spoken): print([s.word for s in segs], "alignment mismatch", i, len(segs), len(spoken))
+    if len(segs) != len(spoken): sys.exit(f"line {i}: {len(segs)} of {len(spoken)} words aligned, so the timings would be wrong; nothing was written")
     for k, tok in enumerate(toks):
         own = [s for s, (kk, _) in zip(segs, spoken) if kk == k]
         if own: words.append({"w": tok, "s": round(t + own[0].start_frame / 100, 3), "e": round(t + (own[-1].end_frame + 1) / 100, 3), "line": i})

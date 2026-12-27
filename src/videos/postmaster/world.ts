@@ -64,7 +64,7 @@ export class World {
     // ---- sky ----
     const night = s.mood === "night"; this.hb.moon.visible = night && this.wet;
     if (night) { const d = s.id === "bird" || s.id === "flak" || s.id === "town" || s.id === "leave" || s.id === "cheer" || s.id === "tow" || s.id === "kayak" ? new THREE.Vector3(-0.5, 0.42, -0.95) : new THREE.Vector3(-0.1, 0.26, 1); this.hb.moon.position.copy(cam.position).addScaledVector(d.normalize(), 700); this.hb.moon.scale.setScalar(120); this.hb.moon.lookAt(cam.position); }
-    this.clouds.forEach((m, i) => { m.visible = this.wet; const a = (i / 8) * Math.PI * 2 + 0.35, d = 640; m.position.set(cam.position.x * 0.9 + Math.cos(a) * d + t * 2, 105 + (i % 3) * 55, cam.position.z * 0.9 + Math.sin(a) * d); const w = 190 + (i % 4) * 50; m.scale.set(w, w, 1); m.lookAt(cam.position.x, m.position.y, cam.position.z); m.material = m.material; (m.material as THREE.MeshBasicMaterial).color.set(night ? "#3d5aa6" : "#ffffff"); (m.material as THREE.MeshBasicMaterial).opacity = night ? 0.55 : 0.95; });
+    this.clouds.forEach((m, i) => { m.visible = this.wet; const a = (i / 8) * Math.PI * 2 + 0.35, d = 640; m.position.set(cam.position.x * 0.9 + Math.cos(a) * d + t * 2, 105 + (i % 3) * 55, cam.position.z * 0.9 + Math.sin(a) * d); const w = 190 + (i % 4) * 50; m.scale.set(w, w, 1); m.lookAt(cam.position.x, m.position.y, cam.position.z); (m.material as THREE.MeshBasicMaterial).color.set(night ? "#3d5aa6" : "#ffffff"); (m.material as THREE.MeshBasicMaterial).opacity = night ? 0.55 : 0.95; });
     // ---- ships ----
     const fl = fleetAt(s.id, f), mats: Record<string, THREE.Matrix4> = {};
     for (const [k, o] of [...Object.entries(this.ships).map(([k, v]) => [k, v.o] as const), ...Object.entries(this.kayaks)]) {

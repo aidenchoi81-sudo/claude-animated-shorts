@@ -40,7 +40,7 @@ const Inner: React.FC<{ blur: boolean }> = ({ blur }) => {
       <primitive object={fx.grade} dispose={null} />
     </EffectComposer>
   ), [fx, blur]);
-  useEffect(() => () => fx.ink.dispose(), [fx]);
+  useEffect(() => () => { for (const e of [fx.ink, fx.lens, fx.bloom, fx.tone, fx.grade]) e.dispose(); }, [fx]);
   const c = world.update(shotAt(f), f, cam, scene);
   if (blur) { fx.lens.focus = Math.max(0.3, new THREE.Vector3(...(c.focus ?? c.look)).sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3()))); fx.lens.cInf = c.blur; }
   useFrame(({ gl }) => world.reflect(gl, scene, cam), 0.5); // before the composer (priority 1)

@@ -128,7 +128,7 @@ def music():
     section(m, CUT["slide"], CUT["leave"], "cafe", 0, seed=11)
     section(m, CUT["leave"], CUT["storm"], "march", 0, seed=12)
     section(m, W(11, "drunk") - .1, CUT["revolver"], "sneak", 4, .8, seed=13)
-    hit(CUT["storm"] + W(11, "storms") - CUT["storm"], (36, 42, 48), .6, .35, "tuba")
+    hit(W(11, "storms"), (36, 42, 48), .6, .35, "tuba")
     slide = np.concatenate([np.linspace(1500, 380, ns(.42))]); place(m, st(fades(np.sin(phase(slide)) * .5, .02, .05)), FALL - .02, .28)  # slide whistle
     for i, c in enumerate([(48, 55, 64), (50, 55, 65), (52, 60, 67)]):  # pompous little fanfare for the Admiralty
         for j, n in enumerate(c): place(m, pan(I.brass(I.m2f(n), .34 if i < 2 else 1.2, .5, r, "horn"), (j - 1) * .3), CUT["london"] + .05 + i * .42, .24)
